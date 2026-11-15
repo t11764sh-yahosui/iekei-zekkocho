@@ -1,0 +1,7 @@
+.claude/
+.DS_Store
+.venv/
+test-results/
+__pycache__/
+# 元データのエクセルは公開しない(中身は index.html に組み込み済み)
+*.xlsx

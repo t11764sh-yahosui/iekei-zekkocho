@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家系絶好調！</title>
+<meta name="description" content="客のお好みを読み取って注文を当てる、ラーメン屋さんの読み合いパーティーゲーム。2〜7人・インストール不要。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 30 Q32 66 60 30Z' fill='%23c4161c'/%3E%3Cellipse cx='32' cy='30' rx='28' ry='8' fill='%23f1f1ee'/%3E%3Cellipse cx='32' cy='30' rx='24' ry='6' fill='%23d9a55a'/%3E%3Ccircle cx='24' cy='29' r='5' fill='%23b9805a'/%3E%3Crect x='40' y='8' width='8' height='22' fill='%2316211a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+/* ============================================================
+   家系絶好調！ — Design tokens
+   「深夜のラーメン屋」: 醤油豚骨の茶 × 暖簾の赤 × スープの生成り × 黄身の黄
+   ============================================================ */
+:root {
+  --bg:        #1a100a;   /* 店内(夜) */
+  --bg-2:      #24170f;   /* カウンター面 */
+  --bg-3:      #2f1f14;   /* 浮き上がる面 */
+  --line:      #4a3221;
+  --noren:     #c4161c;   /* 暖簾 */
+  --noren-dk:  #8f0f14;
+  --broth:     #f4e4c1;   /* スープ / 伝票 */
+  --paper:     #fffaf0;
+  --ink:       #2a1a0c;   /* 紙の上の文字 */
+  --text:      #f8eedb;
+  --dim:       #bda88a;
+  --yolk:      #f5b31a;   /* 絶好調マーカー */
+  --spinach:   #5f8f3e;   /* 一致 */
+  --radius:    12px;
+  --font-disp: 'Dela Gothic One', 'Zen Kaku Gothic New', sans-serif;
+  --font-body: 'Zen Kaku Gothic New', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(245,179,26,.10), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 2px, transparent 2px 7px),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  min-height: 100dvh;
+}
+button, input { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+
+/* ---------- 上部バー ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px;
+  background: var(--noren);
+  box-shadow: 0 2px 0 var(--noren-dk), 0 6px 18px rgba(0,0,0,.4);
+}
+.logo { font-family: var(--font-disp); font-size: 18px; letter-spacing: .04em; color: #fff; white-space: nowrap; }
+.topbar .spacer { flex: 1; }
+#room-chip {
+  display: none; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.35);
+  color: #fff; border-radius: 999px; padding: 2px 10px; font-weight: 700; letter-spacing: .15em; font-size: 13px;
+}
+#conn-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.35); flex: none; }
+#conn-dot.on { background: #8ee06a; box-shadow: 0 0 6px #8ee06a; }
+.icon-btn {
+  width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.7);
+  background: transparent; color: #fff; font-weight: 900; flex: none;
+}
+
+.wrap { max-width: 560px; margin: 0 auto; padding: 16px 16px 96px; }
+.panel { display: none; }
+.panel.active { display: block; animation: rise .25s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.box {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; margin-bottom: 14px;
+}
+.box h2, .box h3 { font-family: var(--font-disp); font-weight: 400; letter-spacing: .03em; }
+.box h2 { font-size: 20px; margin-bottom: 10px; }
+.box h3 { font-family: var(--font-body); font-weight: 900; font-size: 17px; margin-bottom: 8px; }
+.note { color: var(--dim); font-size: 13px; }
+.center { text-align: center; }
+
+.btn {
+  display: block; width: 100%; border: none; border-radius: 10px;
+  padding: 14px 16px; font-family: var(--font-disp); font-size: 17px; letter-spacing: .04em;
+  transition: transform .08s, filter .15s, opacity .15s;
+}
+.btn:active:not(:disabled) { transform: translateY(2px); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.red    { background: var(--noren); color: #fff; box-shadow: 0 4px 0 var(--noren-dk); }
+.btn.yolk   { background: var(--yolk); color: var(--ink); box-shadow: 0 4px 0 #b07f0c; }
+.btn.ghost  { background: transparent; border: 1.5px solid var(--line); color: var(--text); font-family: var(--font-body); font-weight: 700; font-size: 15px; }
+.btn + .btn { margin-top: 12px; }
+.btn.small { padding: 9px 12px; font-size: 14px; }
+
+label.field { display: block; font-size: 13px; color: var(--dim); font-weight: 700; margin-bottom: 12px; }
+label.field input, .join-row input {
+  display: block; width: 100%; margin-top: 4px;
+  background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px;
+  padding: 12px; font-size: 16px; color: var(--text);
+}
+input:focus { outline: none; border-color: var(--yolk); }
+
+/* ---------- タイトル ---------- */
+.hero { text-align: center; padding: 6px 0 10px; }
+.noren { display: flex; justify-content: center; gap: 4px; margin: 4px auto 0; }
+.noren span {
+  width: 48px; height: 70px; padding-top: 10px;
+  background: linear-gradient(180deg, var(--noren) 0 85%, var(--noren-dk));
+  color: #fff; font-family: var(--font-disp); font-size: 28px; line-height: 1;
+  border-radius: 0 0 4px 4px; box-shadow: 0 4px 10px rgba(0,0,0,.35);
+  transform-origin: top center; animation: sway 4s ease-in-out infinite;
+}
+.noren span:nth-child(2n) { animation-delay: -1.2s; }
+.noren span:nth-child(3n) { animation-delay: -2.1s; }
+@keyframes sway { 0%,100% { transform: rotate(0); } 50% { transform: rotate(1.6deg); } }
+.bowl { width: 220px; max-width: 70%; display: block; margin: 8px auto 0; }
+.steam path { stroke: rgba(255,255,255,.35); stroke-width: 4; fill: none; stroke-linecap: round; animation: steam 3s ease-in-out infinite; }
+.steam path:nth-child(2) { animation-delay: -1s; }
+.steam path:nth-child(3) { animation-delay: -2s; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+.tagline { font-family: var(--font-disp); font-size: 19px; margin-top: 6px; }
+.meta { color: var(--dim); font-size: 13px; margin-top: 2px; }
+.or { text-align: center; color: var(--dim); font-size: 13px; margin: 16px 0 8px; }
+.join-row { display: flex; gap: 8px; }
+.join-row input { margin: 0; text-transform: uppercase; letter-spacing: .3em; text-align: center; font-weight: 700; }
+.join-row .btn { width: auto; flex: none; padding: 12px 18px; }
+.status { text-align: center; color: var(--dim); font-size: 13px; margin: 6px 0 12px; }
+.linkish { background: none; border: none; color: var(--yolk); text-decoration: underline; font-size: 14px; display: block; margin: 0 auto; }
+
+/* ---------- 待機室 ---------- */
+.code-big { font-family: var(--font-disp); font-size: 44px; letter-spacing: .12em; text-align: center; color: var(--yolk); line-height: 1.2; }
+.copy-row { display: flex; gap: 8px; margin-top: 10px; }
+.copy-row .btn { margin: 0; }
+.player-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.player-row:last-child { border-bottom: none; }
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; background: var(--bg-3); border: 1.5px solid var(--line); font-weight: 900;
+}
+.player-row .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tag { font-size: 12px; color: var(--dim); }
+.tag.host { color: var(--yolk); font-weight: 700; }
+.you { color: var(--dim); font-size: .8em; }
+.setting { margin-top: 12px; }
+.setting-title { font-size: 13px; font-weight: 700; color: var(--dim); margin-bottom: 6px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span {
+  display: block; text-align: center; padding: 10px 6px; border-radius: 10px;
+  border: 1.5px solid var(--line); background: var(--bg); font-weight: 700; font-size: 14px; line-height: 1.3;
+}
+.seg span small { display: block; font-weight: 400; color: var(--dim); font-size: 11px; }
+.seg input:checked + span { border-color: var(--yolk); background: rgba(245,179,26,.12); color: var(--yolk); }
+.seg input:disabled + span { cursor: default; }
+.seg input:disabled:not(:checked) + span { opacity: .45; }
+
+/* ---------- ゲーム ---------- */
+.round-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.round-no { font-family: var(--font-disp); font-size: 22px; }
+.round-no small { font-family: var(--font-body); font-size: 13px; color: var(--dim); margin-left: 4px; }
+.role { font-size: 14px; text-align: right; }
+.role b { color: var(--yolk); }
+.stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 12px; }
+.stepper div { text-align: center; font-size: 12px; font-weight: 700; padding: 5px 0; border-radius: 6px; background: var(--bg-2); color: var(--dim); border: 1px solid var(--line); }
+.stepper div.done { color: var(--text); }
+.stepper div.now { background: var(--noren); color: #fff; border-color: var(--noren); }
+.stepper div.skip { opacity: .35; text-decoration: line-through; }
+
+.scorebar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.score-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+  background: var(--bg-2); border: 1px solid var(--line); font-size: 13px; max-width: 100%;
+}
+.score-chip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 9em; }
+.score-chip .st { color: var(--yolk); font-weight: 900; }
+.score-chip.cust { border-color: var(--noren); background: rgba(196,22,28,.18); }
+.score-chip.me { outline: 1.5px solid var(--yolk); outline-offset: 1px; }
+.score-chip.gone { opacity: .4; text-decoration: line-through; }
+.badge { font-size: 11px; font-weight: 900; padding: 0 6px; border-radius: 4px; background: var(--noren); color: #fff; }
+
+.tickets { display: grid; gap: 10px; margin-bottom: 14px; }
+/* 食券 */
+.ticket {
+  position: relative; background: var(--paper); color: var(--ink); border-radius: 6px; padding: 12px 18px;
+  background-image: radial-gradient(circle at 0 50%, var(--bg) 8px, transparent 9px), radial-gradient(circle at 100% 50%, var(--bg) 8px, transparent 9px);
+  box-shadow: 0 3px 0 rgba(0,0,0,.35);
+}
+.ticket-label { font-size: 11px; font-weight: 700; color: #8a6b45; letter-spacing: .1em; border-bottom: 1.5px dashed #d8c7a8; padding-bottom: 4px; margin-bottom: 6px; }
+.ticket-text { font-family: var(--font-disp); font-size: 22px; line-height: 1.35; }
+/* 伝票(お好みカード) */
+.slip { background: var(--broth); color: var(--ink); border-radius: 6px; padding: 10px 14px; border-top: 6px solid var(--noren); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.slip-title { font-size: 12px; font-weight: 700; color: var(--noren-dk); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
+.slip-row { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 0; border-bottom: 1px solid #e2cfa7; }
+.slip-row:last-child { border-bottom: none; }
+.slip-row .k { font-size: 13px; color: #6d5434; }
+.slip-row .v { font-family: var(--font-disp); font-size: 19px; }
+
+.shout { font-family: var(--font-disp); font-size: 24px; color: var(--yolk); text-align: center; margin: 4px 0 8px; }
+.waiting { text-align: center; color: var(--dim); font-size: 14px; }
+.waiting::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: dots 1.4s steps(4) infinite; }
+@keyframes dots { 0% { content: ''; } 25% { content: '・'; } 50% { content: '・・'; } 75% { content: '・・・'; } }
+
+.hint-field { display: block; margin-bottom: 10px; }
+.hint-field span { display: block; font-size: 13px; font-weight: 700; color: var(--dim); }
+.hint-field input { width: 100%; margin-top: 3px; background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 12px; font-size: 16px; color: var(--text); }
+
+.hints { display: grid; gap: 6px; }
+.hint-line { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; background: var(--bg-3); border-radius: 8px; padding: 8px 12px; }
+.hint-line .k { font-size: 12px; color: var(--dim); flex: none; }
+.hint-line .v { font-weight: 900; font-size: 17px; text-align: right; overflow-wrap: anywhere; }
+
+/* 回答の選択 */
+.pick-row { margin-bottom: 14px; }
+.pick-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.pick-label { font-weight: 900; font-size: 15px; }
+.pick-hint { font-size: 14px; color: var(--yolk); font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.lv-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.lv {
+  min-height: 46px; padding: 6px 2px; border-radius: 8px; line-height: 1.2;
+  background: var(--bg-3); border: 1.5px solid var(--line); font-size: 12px; font-weight: 700;
+  overflow-wrap: anywhere; transition: background .12s, transform .08s;
+}
+.lv:active { transform: scale(.96); }
+.lv.on { background: var(--yolk); border-color: var(--yolk); color: var(--ink); }
+
+/* 復唱の一覧 */
+.recap-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: 10px 0; border-bottom: 1px dashed var(--line); align-items: center; }
+.recap-row:last-child { border-bottom: none; }
+.recap-row .who { font-weight: 700; overflow-wrap: anywhere; }
+.recap-row .chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.lvchip { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--bg-3); border: 1px solid var(--line); }
+.lvchip.hit { background: var(--spinach); border-color: var(--spinach); color: #fff; font-weight: 700; }
+.lvchip.miss { opacity: .55; }
+.mks { display: inline-flex; gap: 3px; align-items: center; }
+.mk { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 900; flex: none; }
+.mk.z { background: var(--yolk); color: var(--ink); }
+.mk.b { background: var(--noren); color: #fff; box-shadow: 0 0 0 2px var(--yolk); }
+.mk.q { background: #6b5640; color: #f1e3c9; }
+.mk-none { font-size: 12px; color: var(--dim); }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--dim); margin-top: 8px; align-items: center; }
+.legend .mk { width: 20px; height: 20px; font-size: 10px; margin-right: 3px; }
+
+.live { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+.live span { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+.live span.ok { border-color: var(--spinach); color: #b9e09b; }
+
+/* レビュー */
+.review-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: 10px 0; border-bottom: 1px dashed var(--line); align-items: center; }
+.review-row .chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.pts { font-family: var(--font-disp); font-size: 20px; color: var(--yolk); white-space: nowrap; }
+.pts.zero { color: var(--dim); }
+.bucchi { display: inline-block; font-size: 11px; font-weight: 900; color: #fff; background: var(--noren); border-radius: 4px; padding: 0 6px; margin-left: 4px; }
+.review-cust { margin-top: 10px; padding: 12px; border-radius: 10px; background: rgba(196,22,28,.16); border: 1px solid var(--noren); display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+.review-cust .sub { grid-column: 1 / -1; font-size: 12px; color: var(--dim); }
+
+/* 最終結果 */
+.rank-row { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; padding: 12px 4px; border-bottom: 1px dashed var(--line); }
+.rank-row .rk { font-family: var(--font-disp); font-size: 22px; text-align: center; color: var(--dim); }
+.rank-row.win .rk { color: var(--yolk); }
+.rank-row.win { background: linear-gradient(90deg, rgba(245,179,26,.14), transparent); border-radius: 8px; }
+.rank-row .nm { font-weight: 900; overflow-wrap: anywhere; }
+.winner { font-family: var(--font-disp); font-size: 26px; text-align: center; color: var(--yolk); margin: 4px 0 12px; line-height: 1.35; }
+
+/* ---------- 遊び方 ---------- */
+dialog#help {
+  max-width: 520px; width: calc(100% - 32px); max-height: 85dvh; margin: auto;
+  background: var(--paper); color: var(--ink); border: none; border-radius: var(--radius); padding: 20px;
+}
+dialog#help::backdrop { background: rgba(0,0,0,.6); }
+#help h2 { font-family: var(--font-disp); font-weight: 400; color: var(--noren); margin-bottom: 8px; }
+#help h3 { font-size: 15px; margin: 14px 0 4px; border-left: 4px solid var(--noren); padding-left: 8px; }
+#help p, #help li { font-size: 14px; }
+#help ol, #help ul { padding-left: 1.3em; }
+#help table { border-collapse: collapse; font-size: 13px; width: 100%; margin-top: 4px; }
+#help td { border-bottom: 1px solid #e6d8bd; padding: 4px; }
+#help .btn { margin-top: 16px; }
+
+#toast-stack { position: fixed; left: 0; right: 0; bottom: 16px; display: grid; gap: 8px; justify-items: center; padding: 0 16px; z-index: 50; pointer-events: none; }
+.toast { background: var(--paper); color: var(--ink); font-weight: 700; padding: 10px 16px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.4); font-size: 14px; max-width: 100%; transition: opacity .3s, transform .3s; }
+.toast.err { background: var(--noren); color: #fff; }
+.toast.out { opacity: 0; transform: translateY(8px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="logo">家系絶好調！</span>
+  <span class="spacer"></span>
+  <button id="room-chip" title="招待リンクをコピー"></button>
+  <span id="conn-dot" title="接続状態"></span>
+  <button class="icon-btn" id="btn-help" aria-label="遊び方">?</button>
+</header>
+
+<main class="wrap">
+
+  <!-- タイトル -->
+  <section id="panel-lobby" class="panel active">
+    <div class="hero">
+      <div class="noren" aria-hidden="true"><span>家</span><span>系</span><span>絶</span><span>好</span><span>調</span><span>！</span></div>
+      <svg class="bowl" viewBox="0 0 220 150" aria-hidden="true">
+        <g class="steam"><path d="M70 40 q-8 -10 0 -20 q8 -10 0 -20"/><path d="M110 36 q-8 -10 0 -20 q8 -10 0 -20"/><path d="M92 44 q-8 -10 0 -20 q8 -10 0 -20"/></g>
+        <rect x="132" y="22" width="26" height="62" rx="2" fill="#16211a" transform="rotate(12 145 53)"/>
+        <rect x="150" y="26" width="26" height="60" rx="2" fill="#1c2a20" transform="rotate(20 163 56)"/>
+        <rect x="166" y="34" width="24" height="56" rx="2" fill="#16211a" transform="rotate(28 178 62)"/>
+        <path d="M14 82 Q110 190 206 82 Z" fill="#c4161c"/>
+        <path d="M34 110 Q110 160 186 110" stroke="#fff" stroke-width="3" fill="none" opacity=".55" stroke-dasharray="10 6"/>
+        <ellipse cx="110" cy="82" rx="96" ry="22" fill="#f1f1ee"/>
+        <ellipse cx="110" cy="83" rx="86" ry="17" fill="#d9a55a"/>
+        <g fill="#f6d488" opacity=".8"><circle cx="60" cy="86" r="3"/><circle cx="140" cy="90" r="2.5"/><circle cx="150" cy="80" r="2"/><circle cx="52" cy="78" r="2"/><circle cx="128" cy="94" r="2"/></g>
+        <path d="M96 92 q8 -6 16 0 q8 6 16 0" stroke="#f3dca0" stroke-width="3" fill="none"/>
+        <circle cx="78" cy="80" r="16" fill="#b9805a" stroke="#8a5434" stroke-width="3"/>
+        <path d="M70 76 q8 6 16 0" stroke="#e0b08a" stroke-width="2" fill="none"/>
+        <ellipse cx="120" cy="80" rx="17" ry="8" fill="#3f6b2b"/>
+        <ellipse cx="116" cy="78" rx="8" ry="3" fill="#5c8f3d"/>
+      </svg>
+      <p class="tagline">そのお好み、読み取れますか？</p>
+      <p class="meta">客の好みを当てる、ラーメン屋さんの読み合いゲーム<br>2〜7人・インストール不要</p>
+    </div>
+    <div class="box">
+      <label class="field">あなたの名前<input id="input-name" maxlength="12" placeholder="例: たろう" autocomplete="off"></label>
+      <button id="btn-create" class="btn red">お店を開く(ホスト)</button>
+      <div class="or">または、招待コードで入店</div>
+      <div class="join-row">
+        <input id="input-room-code" maxlength="4" placeholder="ABCD" autocomplete="off" aria-label="招待コード">
+        <button id="btn-join" class="btn yolk">入店する</button>
+      </div>
+    </div>
+    <p class="status" id="status-text">お店を開くか、招待コードで入店してください</p>
+    <button class="linkish" id="btn-help-2">遊び方を見る</button>
+  </section>
+
+  <!-- 待機室 -->
+  <section id="panel-room" class="panel">
+    <div class="box">
+      <p class="note center">招待コード</p>
+      <div class="code-big" id="room-code-display">----</div>
+      <div class="copy-row">
+        <button class="btn ghost small" id="btn-copy-code">コードをコピー</button>
+        <button class="btn ghost small" id="btn-copy-link">招待リンクをコピー</button>
+      </div>
+    </div>
+    <div class="box">
+      <h3>来店中のお客さん <span class="note" id="player-count"></span></h3>
+      <div id="lobby-players"></div>
+    </div>
+    <div class="box">
+      <h3>お店のルール</h3>
+      <p class="note" id="settings-note"></p>
+      <div class="setting">
+        <div class="setting-title">注文の伝え方</div>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="text" checked><span>文字で伝える<small>3項目を一言ずつ入力</small></span></label>
+          <label><input type="radio" name="mode" value="voice"><span>声で伝える<small>通話や同じ部屋で</small></span></label>
+        </div>
+      </div>
+      <div class="setting">
+        <div class="setting-title">ゲームの長さ</div>
+        <div class="seg">
+          <label><input type="radio" name="laps" value="1"><span>1周<small>全員が1回ずつ客</small></span></label>
+          <label><input type="radio" name="laps" value="2" checked><span>2周<small>説明書どおり</small></span></label>
+        </div>
+      </div>
+    </div>
+    <button class="btn red" id="btn-start">開店する</button>
+    <p class="waiting" id="guest-wait-msg">ホストの開店を待っています</p>
+  </section>
+
+  <!-- ゲーム -->
+  <section id="panel-game" class="panel">
+    <div class="round-bar">
+      <div class="round-no" id="round-no"></div>
+      <div class="role" id="round-role"></div>
+    </div>
+    <div class="stepper" id="stepper"></div>
+    <div class="scorebar" id="scorebar"></div>
+    <div class="tickets" id="tickets"></div>
+    <div id="stage-main"></div>
+    <div id="stage-live"></div>
+  </section>
+
+  <!-- 最終結果 -->
+  <section id="panel-final" class="panel">
+    <div class="box">
+      <h2 class="center">本日の営業終了</h2>
+      <div class="winner" id="winner"></div>
+      <div id="ranking"></div>
+    </div>
+    <button class="btn red" id="btn-again">待機室に戻る</button>
+    <p class="waiting" id="final-wait-msg">ホストが待機室に戻すのを待っています</p>
+  </section>
+</main>
+
+<dialog id="help">
+  <h2>家系絶好調！の遊び方</h2>
+  <p>プレイヤーは「客」と「店員」に分かれます。客は自分のラーメンの好みを店員に伝え、店員はその好みを読み取って注文を当てます。店員同士の読み合いも勝負のポイントです。</p>
+  <h3>お好みの3項目(各5段階)</h3>
+  <table>
+    <tr><td><b>麺の固さ</b></td><td>バリカタ/かため/普通/柔らかめ/超柔らかめ</td></tr>
+    <tr><td><b>味の濃さ</b></td><td>超濃いめ/濃いめ/普通/薄め/超薄め</td></tr>
+    <tr><td><b>油の量</b></td><td>超多め/多め/普通/少なめ/超少なめ</td></tr>
+  </table>
+  <h3>1ラウンドの流れ</h3>
+  <ol>
+    <li><b>入店</b>:客にだけお好みカードが配られます(これが正解)。全員にオーダーカード(伝え方のお題)が見えます。</li>
+    <li><b>注文</b>:店員「お好みありますか！？」。客はオーダーカードのお題に沿って、3項目を伝えます(文字なら一言ずつ入力)。</li>
+    <li><b>復唱</b>:店員は3項目の段階を予想して、一斉に公開します。</li>
+    <li><b>マーカー</b>:当たった数に応じてマーカーが配られます。1項目→絶好調1個、2項目→絶好調2個、3項目→ぶっちぎり1個(絶好調はなし)。ほかの店員に見えるのは<b>個数だけ</b>です。</li>
+    <li><b>提供</b>:みんなの復唱とマーカーの個数を参考に、もう一度予想して「お待たせいたしました！」。</li>
+    <li><b>レビュー</b>:提供の答えで得点を計算します。</li>
+  </ol>
+  <h3>得点(星)</h3>
+  <ul>
+    <li><b>店員</b>:一致した項目1つにつき★1。3項目すべて一致でさらに★2(最大★5)</li>
+    <li><b>客</b>:各項目について一致した店員がいれば★1。3項目すべて一致した店員がいればさらに★2(最大★5)</li>
+  </ul>
+  <h3>ゲームの終了</h3>
+  <p>全員が決まった回数(1周または2周)だけ客を担当したら終了。星が一番多い人が優勝です。</p>
+  <button class="btn red" id="btn-help-close">閉じる</button>
+</dialog>
+
+<div id="toast-stack"></div>
+
+<script>
+/* ============================================================
+   設定・データ
+   ============================================================ */
+const ROOM_PREFIX = 'iekei-zekkocho-v1-';
+const MAX_PLAYERS = 7;
+const MIN_PLAYERS = 2;
+
+const ITEMS = [
+  { label: '麺の固さ', levels: ['バリカタ', 'かため', '普通', '柔らかめ', '超柔らかめ'] },
+  { label: '味の濃さ', levels: ['超濃いめ', '濃いめ', '普通', '薄め', '超薄め'] },
+  { label: '油の量',   levels: ['超多め', '多め', '普通', '少なめ', '超少なめ'] },
+];
+
+// オーダーカード.xlsx「お題一覧」より
+const ORDER_CARDS = [
+  '擬音で！', '学校の教科に例えて！', '給食のメニューに例えて！', '天気に例えて！', '動物に例えて！',
+  '色で表現して！', '季節に例えて！', '身近な物に例えて！', '芸能人に例えて！', '曲に例えて！',
+  '文房具に例えて！', '遊園地の乗り物に例えて！', 'キャラクターに例えて！', '飲み物に例えて！', '部活に例えて！',
+  '都道府県に例えて！', '国に例えて！', 'スポーツに例えて！', 'RPGの能力値で表して！', 'お金で表して！',
+];
+
+const STEPS = ['注文', '復唱', '提供', 'レビュー'];
+const STEP_OF = { order: 0, serve1: 1, serve2: 2, review: 3 };
+
+/* ============================================================
+   小物
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg, isErr) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (isErr ? ' err' : '');
+  t.textContent = msg;
+  $('toast-stack').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 350); }, 3200);
+}
+function genRoomCode() {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // 紛らわしい I/L/O/0/1 を除外
+  let c = '';
+  for (let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  return c;
+}
+async function copyText(text, doneMsg) {
+  try { await navigator.clipboard.writeText(text); toast(doneMsg); }
+  catch (_) { prompt('コピーしてください', text); }
+}
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
+}
+function setStatus(msg) { $('status-text').textContent = msg; }
+function setConnected(on) { $('conn-dot').classList.toggle('on', on); }
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function matches(a, b) { return a ? a.filter((x, i) => x === b[i]).length : 0; }
+function okonomiNo(s) { return s[0] * 25 + s[1] * 5 + s[2] + 1; }   // お好みカード.xlsx の No. と同じ番号
+
+/* ============================================================
+   状態
+   ============================================================ */
+let peer = null;
+let connections = [];   // ホストのみ: ゲストとの接続
+let hostConn = null;    // ゲストのみ: ホストとの接続
+let isHost = false;
+let myId = null;
+let myName = '';
+let roomCode = '';
+
+function freshState() {
+  return { phase: 'lobby', settings: { mode: 'text', laps: 2 }, players: [], turnOrder: [],
+           roundNo: 0, totalRounds: 0, customerId: null, history: [] };
+}
+let gameState = freshState();   // ホスト: 正本 / ゲスト: ホストから届いた自分用の状態
+let V = gameState;              // 自分から見えている状態(ホストも秘匿済みのものを描画する)
+
+// 山札はホストの手元だけに置く(同期しない)
+let okonomiDeck = [];
+let orderDeck = [];
+
+// 手元の操作状態
+let pick = [null, null, null];
+let pickKey = '';
+let stageKey = '';
+let sentKey = '';   // 送信済みの操作(二重送信防止)
+
+/* ============================================================
+   ホスト処理
+   ============================================================ */
+function initHost() {
+  myName = ($('input-name').value.trim() || 'ホスト').slice(0, 12);
+  $('btn-create').disabled = true;
+  setStatus('お店を準備しています…');
+  tryOpenRoom(0);
+}
+
+function tryOpenRoom(attempt) {
+  if (attempt >= 5) {
+    toast('お店を開けませんでした。時間をおいて再度お試しください。', true);
+    $('btn-create').disabled = false;
+    setStatus('未接続');
+    return;
+  }
+  roomCode = genRoomCode();
+  const p = new Peer(ROOM_PREFIX + roomCode);
+
+  p.on('open', id => {
+    peer = p;
+    isHost = true;
+    myId = id;
+    setConnected(true);
+    gameState = freshState();
+    gameState.players = [{ id: myId, name: myName, index: 0, score: 0, disconnected: false }];
+    syncAll();
+    setStatus('お店を開きました。');
+    toast('招待コード: ' + roomCode);
+  });
+
+  p.on('connection', conn => {
+    conn.on('open', () => {
+      if (gameState.players.filter(x => !x.disconnected).length >= MAX_PLAYERS) {
+        conn.send({ type: 'error', msg: `満席です(最大${MAX_PLAYERS}人)` });
+        setTimeout(() => conn.close(), 500);
+        return;
+      }
+      if (!canJoinNow()) {
+        conn.send({ type: 'error', msg: '営業中なので入店できません。ゲームが終わったら、もう一度入店してください。' });
+        setTimeout(() => conn.close(), 500);
+        return;
+      }
+      connections.push(conn);
+    });
+    conn.on('data',  data => handleFromGuest(conn, data));
+    conn.on('close', ()   => handleGuestLeave(conn));
+    conn.on('error', ()   => handleGuestLeave(conn));
+  });
+
+  p.on('error', err => {
+    if (err.type === 'unavailable-id') { p.destroy(); tryOpenRoom(attempt + 1); }
+    else { handlePeerError(err); $('btn-create').disabled = false; }
+  });
+  p.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
+}
+
+function activePlayers() { return gameState.players.filter(p => !p.disconnected); }
+function playerById(id) { return gameState.players.find(p => p.id === id); }
+function isActive(id) { const p = playerById(id); return !!p && !p.disconnected; }
+function staffIds() { return activePlayers().filter(p => p.id !== gameState.customerId).map(p => p.id); }
+function canJoinNow() { return gameState.phase === 'lobby' || gameState.phase === 'final'; }
+function reindex() { gameState.players.forEach((x, i) => x.index = i); }
+
+function handleFromGuest(conn, data) {
+  if (!connections.includes(conn)) return;
+  if (data.type === 'join') {
+    if (!canJoinNow() || gameState.players.some(p => p.id === conn.peer)) return;
+    let name = String(data.name || 'ゲスト').slice(0, 12);
+    const base = name; let n = 2;
+    while (gameState.players.some(p => p.name === name && !p.disconnected)) name = `${base}${n++}`;
+    gameState.players.push({ id: conn.peer, name, index: gameState.players.length, score: 0, disconnected: false });
+    toast(`${name} さんが入店しました`);
+    syncAll();
+    return;
+  }
+  if (data.type === 'hints')  submitHints(conn.peer, data.hints);
+  if (data.type === 'answer') submitAnswer(conn.peer, data.levels);
+}
+
+function handleGuestLeave(conn) {
+  connections = connections.filter(c => c !== conn);
+  const p = playerById(conn.peer);
+  if (!p || p.disconnected) return;
+  if (gameState.phase === 'lobby' || gameState.phase === 'final') {
+    gameState.players = gameState.players.filter(x => x.id !== conn.peer);
+    reindex();
+    toast(`${p.name} さんが退店しました`, true);
+    syncAll();
+    return;
+  }
+  p.disconnected = true;
+  toast(`${p.name} さんが退店しました`, true);
+  if (activePlayers().length < MIN_PLAYERS) { backToLobby('人数が足りなくなったため、待機室に戻りました'); return; }
+  const g = gameState;
+  if (p.id === g.customerId && ['order', 'serve1', 'serve2'].includes(g.phase)) {
+    notifyAll('客が退店したので、この杯は無効にして次へ進みます');
+    nextRound();
+    return;
+  }
+  if (g.phase === 'serve1' || g.phase === 'serve2') { if (checkAllAnswered()) return; }
+  syncAll();
+}
+
+function notifyAll(msg) {
+  connections.forEach(c => { if (c.open) c.send({ type: 'notice', msg }); });
+  toast(msg, true);
+}
+
+function backToLobby(msg) {
+  const g = gameState;
+  g.phase = 'lobby';
+  g.customerId = null;
+  ['secret', 'order', 'hints', 'answers1', 'answers2', 'markers', 'review'].forEach(k => delete g[k]);
+  g.players = activePlayers();
+  reindex();
+  if (msg) notifyAll(msg);
+  syncAll();
+}
+
+/* ---- 進行 ---- */
+function drawOkonomi() {
+  if (!okonomiDeck.length) {
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) okonomiDeck.push([i, j, k]);
+    shuffle(okonomiDeck);
+  }
+  return okonomiDeck.pop();
+}
+function drawOrder() {
+  if (!orderDeck.length) orderDeck = shuffle(ORDER_CARDS.map((text, i) => ({ no: i + 1, text })));
+  return orderDeck.pop();
+}
+
+function startGame() {
+  if (!isHost || activePlayers().length < MIN_PLAYERS) return;
+  const g = gameState;
+  g.players = activePlayers();
+  reindex();
+  g.players.forEach(p => p.score = 0);
+  g.turnOrder = g.players.map(p => p.id);
+  g.totalRounds = g.settings.laps * g.turnOrder.length;
+  g.roundNo = 0;
+  g.history = [];
+  okonomiDeck = []; orderDeck = [];
+  nextRound();
+}
+
+function nextRound() {
+  const g = gameState;
+  do { g.roundNo++; }
+  while (g.roundNo <= g.totalRounds && !isActive(g.turnOrder[(g.roundNo - 1) % g.turnOrder.length]));
+  if (g.roundNo > g.totalRounds) { finishGame(); return; }
+  g.customerId = g.turnOrder[(g.roundNo - 1) % g.turnOrder.length];
+  g.secret = drawOkonomi();
+  g.order = drawOrder();
+  g.hints = null;
+  g.answers1 = {};
+  g.answers2 = {};
+  g.markers = {};
+  g.review = null;
+  g.phase = g.settings.mode === 'text' ? 'order' : 'serve1';
+  syncAll();
+}
+
+function submitHints(pid, hints) {
+  const g = gameState;
+  if (g.phase !== 'order' || pid !== g.customerId || !Array.isArray(hints)) return;
+  const h = [0, 1, 2].map(i => String(hints[i] ?? '').trim().slice(0, 20));
+  if (h.some(x => !x)) return;
+  g.hints = h;
+  g.phase = 'serve1';
+  syncAll();
+}
+
+function validLevels(l) {
+  return Array.isArray(l) && l.length === 3 && l.every(x => Number.isInteger(x) && x >= 0 && x < 5);
+}
+function answerKey() {
+  return gameState.phase === 'serve1' ? 'answers1' : gameState.phase === 'serve2' ? 'answers2' : null;
+}
+
+function submitAnswer(pid, levels) {
+  const g = gameState, key = answerKey();
+  if (!key || !validLevels(levels) || !staffIds().includes(pid) || g[key][pid]) return;
+  g[key][pid] = levels.slice();
+  if (!checkAllAnswered()) syncAll();
+}
+
+function checkAllAnswered() {
+  const key = answerKey();
+  if (key && staffIds().every(id => gameState[key][id])) { advancePhase(); return true; }
+  return false;
+}
+
+function advancePhase() {
+  const g = gameState;
+  if (g.phase === 'serve1') {
+    // 復唱の照合 → マーカー配布
+    for (const id of Object.keys(g.answers1)) {
+      const m = matches(g.answers1[id], g.secret);
+      g.markers[id] = m === 3 ? { z: 0, b: 1 } : { z: m, b: 0 };
+    }
+    g.phase = 'serve2';
+  } else if (g.phase === 'serve2') {
+    computeReview();
+    g.phase = 'review';
+  }
+  syncAll();
+}
+
+function computeReview() {
+  const g = gameState;
+  const hit = [false, false, false];
+  let perfect = false;
+  const results = staffIds().map(id => {
+    // 提供で答えなかった(締め切られた)店員は、復唱の答えをそのまま出したものとする
+    const final = g.answers2[id] || g.answers1[id] || null;
+    const m = matches(final, g.secret);
+    if (final) final.forEach((x, i) => { if (x === g.secret[i]) hit[i] = true; });
+    if (m === 3) perfect = true;
+    const pts = m + (m === 3 ? 2 : 0);
+    playerById(id).score += pts;
+    return { id, final, carried: !g.answers2[id] && !!g.answers1[id], m, pts };
+  });
+  const custPts = hit.filter(Boolean).length + (perfect ? 2 : 0);
+  playerById(g.customerId).score += custPts;
+  g.review = { results, hit, perfect, custPts };
+  g.history.push({ roundNo: g.roundNo, customerId: g.customerId, custPts,
+                   staff: results.map(r => ({ id: r.id, pts: r.pts })) });
+}
+
+function finishGame() {
+  const g = gameState;
+  g.phase = 'final';
+  g.customerId = null;
+  ['secret', 'order', 'hints', 'answers1', 'answers2', 'markers', 'review'].forEach(k => delete g[k]);
+  syncAll();
+}
+
+/* ---- 各自に見せてよい情報だけを送る ---- */
+function sanitizeFor(tid) {
+  const s = JSON.parse(JSON.stringify(gameState));
+  const reveal = s.phase === 'review' || s.phase === 'final';
+  const isCust = tid === s.customerId;
+  if (!reveal && !isCust) delete s.secret;   // お好みカードは客だけ
+  for (const [key, flag, ph] of [['answers1', 'answered1', 'serve1'], ['answers2', 'answered2', 'serve2']]) {
+    const a = s[key] || {};
+    s[flag] = Object.keys(a);
+    if (s.phase === ph) s[key] = a[tid] ? { [tid]: a[tid] } : {};   // 一斉公開まで他人の答えは伏せる
+  }
+  if (s.markers) {
+    for (const id of Object.keys(s.markers)) {
+      const m = s.markers[id];
+      const v = { count: m.z + m.b };
+      if (reveal || isCust || id === tid) { v.z = m.z; v.b = m.b; }   // 種類は本人(と配った客)だけ
+      s.markers[id] = v;
+    }
+  }
+  return s;
+}
+
+function syncAll() {
+  if (!isHost) return;
+  connections.forEach(c => { if (c.open) c.send({ type: 'sync', state: sanitizeFor(c.peer) }); });
+  V = sanitizeFor(myId);
+  renderLocalState();
+}
+
+/* ============================================================
+   ゲスト処理
+   ============================================================ */
+function initGuest() {
+  const code = $('input-room-code').value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4}$/.test(code)) { toast('4文字の招待コードを入力してください', true); return; }
+  myName = ($('input-name').value.trim() || 'ゲスト').slice(0, 12);
+  roomCode = code;
+  $('btn-join').disabled = true;
+  setStatus('お店に接続しています…');
+
+  const p = new Peer();
+  let opened = false;
+  p.on('open', id => {
+    peer = p;
+    myId = id;
+    hostConn = p.connect(ROOM_PREFIX + code, { reliable: true });
+    const joinTimeout = setTimeout(() => {
+      if (!opened) { toast('お店が見つかりません。コードを確認してください。', true); resetToLobby(); }
+    }, 10000);
+    hostConn.on('open', () => {
+      opened = true;
+      clearTimeout(joinTimeout);
+      setConnected(true);
+      hostConn.send({ type: 'join', name: myName });
+    });
+    hostConn.on('data', handleFromHost);
+    hostConn.on('close', () => {
+      toast('ホストとの接続が切れました', true);
+      setConnected(false);
+      setTimeout(resetToLobby, 1500);
+    });
+  });
+  p.on('error', err => {
+    if (err.type === 'peer-unavailable') { toast('お店が見つかりません。コードを確認してください。', true); resetToLobby(); }
+    else handlePeerError(err);
+  });
+}
+
+function handleFromHost(data) {
+  if (data.type === 'error')  { toast(data.msg, true); setTimeout(resetToLobby, 1200); return; }
+  if (data.type === 'notice') { toast(data.msg, true); return; }
+  if (data.type === 'sync') {
+    gameState = data.state;
+    V = gameState;
+    renderLocalState();
+  }
+}
+
+function send(msg) {
+  if (isHost) {
+    if (msg.type === 'hints')  submitHints(myId, msg.hints);
+    if (msg.type === 'answer') submitAnswer(myId, msg.levels);
+  } else if (hostConn && hostConn.open) {
+    hostConn.send(msg);
+  }
+}
+
+function resetToLobby() {
+  try { if (peer && !peer.destroyed) peer.destroy(); } catch (_) {}
+  peer = null; hostConn = null; connections = [];
+  isHost = false; myId = null; roomCode = '';
+  gameState = freshState(); V = gameState;
+  stageKey = ''; pickKey = ''; sentKey = '';
+  $('btn-create').disabled = false;
+  $('btn-join').disabled = false;
+  $('room-chip').style.display = 'none';
+  setConnected(false);
+  setStatus('お店を開くか、招待コードで入店してください');
+  showPanel('panel-lobby');
+}
+
+function handlePeerError(err) {
+  console.warn('[peer error]', err);
+  const msgs = {
+    'network': '通信サーバーに接続できません。ネットワークを確認してください。',
+    'server-error': '通信サーバーで問題が発生しました。しばらくして再試行してください。',
+    'browser-incompatible': 'このブラウザは対応していません。',
+  };
+  toast(msgs[err.type] || `通信エラー: ${err.type || err}`, true);
+  if (!myId) resetToLobby();
+}
+
+/* ============================================================
+   描画
+   ============================================================ */
+function pname(id) { const p = V.players.find(x => x.id === id); return p ? p.name : '?'; }
+function amCustomer() { return V.customerId === myId; }
+
+function renderLocalState() {
+  if (!myId) { showPanel('panel-lobby'); return; }
+  $('room-chip').style.display = 'inline-block';
+  $('room-chip').textContent = roomCode;
+  if (V.phase === 'lobby') renderRoom();
+  else if (V.phase === 'final') renderFinal();
+  else renderGame();
+}
+
+/* ---- 待機室 ---- */
+function renderRoom() {
+  showPanel('panel-room');
+  stageKey = '';
+  $('room-code-display').textContent = roomCode;
+  const list = $('lobby-players');
+  list.innerHTML = V.players.map(p =>
+    `<div class="player-row"><span class="avatar">${esc(p.name.slice(0, 1))}</span>` +
+    `<span class="name">${esc(p.name)}${p.id === myId ? ' <span class="you">(あなた)</span>' : ''}</span>` +
+    `<span class="tag ${p.index === 0 ? 'host' : ''}">${p.index === 0 ? 'ホスト' : ''}</span></div>`).join('');
+  const n = V.players.length;
+  $('player-count').textContent = `${n} / ${MAX_PLAYERS}`;
+  document.querySelectorAll('input[name="mode"]').forEach(r => { r.checked = r.value === V.settings.mode; r.disabled = !isHost; });
+  document.querySelectorAll('input[name="laps"]').forEach(r => { r.checked = Number(r.value) === V.settings.laps; r.disabled = !isHost; });
+  $('settings-note').textContent = isHost ? 'ホストが選べます' : 'ホストが決めます';
+  $('btn-start').style.display = isHost ? 'block' : 'none';
+  $('guest-wait-msg').style.display = isHost ? 'none' : 'block';
+  if (isHost) {
+    const btn = $('btn-start');
+    btn.disabled = n < MIN_PLAYERS;
+    btn.textContent = n < MIN_PLAYERS ? 'あと1人で開店できます' : `開店する(${n}人・全${n * V.settings.laps}杯)`;
+  }
+}
+
+/* ---- ゲーム ---- */
+function renderGame() {
+  showPanel('panel-game');
+  const cust = amCustomer();
+
+  // 手元の選択はフェーズが変わったら作り直す(提供では復唱の答えから始める)
+  const pk = V.phase + '|' + V.roundNo;
+  if (pk !== pickKey) {
+    pickKey = pk;
+    const mine = V.answers1 && V.answers1[myId];
+    pick = V.phase === 'serve2' && mine ? mine.slice() : [null, null, null];
+  }
+
+  $('round-no').innerHTML = `${V.roundNo}杯目<small>/ 全${V.totalRounds}杯</small>`;
+  $('round-role').innerHTML = cust ? 'あなたが<b>客</b>です' : `客は <b>${esc(pname(V.customerId))}</b> さん<br>あなたは<b>店員</b>`;
+  const now = STEP_OF[V.phase];
+  $('stepper').innerHTML = STEPS.map((s, i) => {
+    const skip = i === 0 && V.settings.mode === 'voice';
+    return `<div class="${skip ? 'skip' : i === now ? 'now' : i < now ? 'done' : ''}">${s}</div>`;
+  }).join('');
+  renderScorebar();
+  renderTickets();
+
+  const key = [V.phase, V.roundNo, cust, mySubmitted()].join('|');
+  if (key !== stageKey) { stageKey = key; renderStageMain(); }
+  renderStageLive();
+}
+
+function mySubmitted() {
+  if (V.phase === 'serve1') return (V.answered1 || []).includes(myId);
+  if (V.phase === 'serve2') return (V.answered2 || []).includes(myId);
+  return false;
+}
+
+function renderScorebar() {
+  $('scorebar').innerHTML = V.players.map(p =>
+    `<span class="score-chip ${p.id === V.customerId ? 'cust' : ''} ${p.id === myId ? 'me' : ''} ${p.disconnected ? 'gone' : ''}">` +
+    `${p.id === V.customerId ? '<span class="badge">客</span>' : ''}<span class="nm">${esc(p.name)}</span><span class="st">★${p.score}</span></span>`).join('');
+}
+
+function slipHtml(levels, title) {
+  return `<div class="slip"><div class="slip-title"><span>${esc(title)}</span><span>No.${okonomiNo(levels)}</span></div>` +
+    ITEMS.map((it, i) => `<div class="slip-row"><span class="k">${it.label}</span><span class="v">${it.levels[levels[i]]}</span></div>`).join('') + '</div>';
+}
+
+function renderTickets() {
+  let h = '';
+  if (V.order) h += `<div class="ticket"><div class="ticket-label">オーダーカード No.${V.order.no}</div><div class="ticket-text">${esc(V.order.text)}</div></div>`;
+  if (V.secret) {
+    const title = V.phase === 'review' ? '正解のお好み' : 'あなたのお好み(ほかの人には見えません)';
+    h += `<div id="secret-slip">${slipHtml(V.secret, title)}</div>`;
+  }
+  $('tickets').innerHTML = h;
+}
+
+function chipsHtml(levels, secret) {
+  if (!levels) return '<span class="mk-none">未回答</span>';
+  return levels.map((l, i) => {
+    const cls = secret ? (l === secret[i] ? 'hit' : 'miss') : '';
+    return `<span class="lvchip ${cls}">${ITEMS[i].levels[l]}</span>`;
+  }).join('');
+}
+
+function markersHtml(id) {
+  const m = V.markers && V.markers[id];
+  if (!m || !m.count) return '<span class="mk-none">マーカーなし</span>';
+  if (m.z == null) return '<span class="mks">' + '<span class="mk q">?</span>'.repeat(m.count) + '</span>';
+  return '<span class="mks">' + '<span class="mk z">絶</span>'.repeat(m.z) + '<span class="mk b">ぶ</span>'.repeat(m.b) + '</span>';
+}
+
+function hintsHtml() {
+  if (!V.hints) return '';
+  return '<div class="hints">' + ITEMS.map((it, i) =>
+    `<div class="hint-line"><span class="k">${it.label}</span><span class="v">「${esc(V.hints[i])}」</span></div>`).join('') + '</div>';
+}
+
+function pickerHtml(btnLabel) {
+  return '<div id="picker">' + ITEMS.map((it, i) =>
+    `<div class="pick-row"><div class="pick-head"><span class="pick-label">${it.label}</span>` +
+    (V.hints ? `<span class="pick-hint">客「${esc(V.hints[i])}」</span>` : '') + '</div>' +
+    '<div class="lv-grid">' + it.levels.map((lv, l) =>
+      `<button type="button" class="lv ${pick[i] === l ? 'on' : ''}" data-i="${i}" data-l="${l}">${lv}</button>`).join('') +
+    '</div></div>').join('') +
+    `<button class="btn yolk" id="btn-answer" ${pick.includes(null) ? 'disabled' : ''}>${btnLabel}</button></div>`;
+}
+
+function recapHtml() {
+  const ids = V.players.filter(p => p.id !== V.customerId && (V.answers1[p.id] || !p.disconnected)).map(p => p.id);
+  return '<div class="box"><h3>みんなの復唱とマーカー</h3>' + ids.map(id =>
+    `<div class="recap-row"><span class="who">${esc(pname(id))}${id === myId ? ' <span class="you">(あなた)</span>' : ''}</span>${markersHtml(id)}` +
+    `<div class="chips">${chipsHtml(V.answers1[id], V.secret)}</div></div>`).join('') +
+    '<div class="legend"><span><span class="mk z">絶</span>絶好調</span><span><span class="mk b">ぶ</span>ぶっちぎり</span><span><span class="mk q">?</span>種類は本人だけが見える</span></div></div>';
+}
+
+function renderStageMain() {
+  const el = $('stage-main');
+  const cust = amCustomer();
+  const ph = V.phase;
+  const custName = esc(pname(V.customerId));
+  let h = '';
+
+  if (ph === 'order') {
+    if (cust) {
+      h = `<div class="box"><h3>注文を考えましょう</h3>
+        <p class="note">オーダーカードのお題「${esc(V.order.text)}」に沿って、3項目をそれぞれ一言で伝えます。段階の言葉(バリカタ・濃いめ など)をそのまま書くのはなしです。</p>
+        <form id="form-order" style="margin-top:12px">` +
+        ITEMS.map((it, i) => `<label class="hint-field"><span>${it.label}</span><input id="hint-${i}" maxlength="20" autocomplete="off" placeholder="一言で"></label>`).join('') +
+        `<button class="btn red" id="btn-order" type="submit" disabled>この注文で伝える</button></form></div>`;
+    } else {
+      h = `<div class="box center"><div class="shout">「お好みありますか！？」</div><p class="waiting">${custName} さんが注文を考えています</p></div>`;
+    }
+  } else if (ph === 'serve1') {
+    if (cust) {
+      h = V.settings.mode === 'text'
+        ? `<div class="box"><h3>あなたの注文</h3>${hintsHtml()}</div>`
+        : `<div class="box center"><div class="shout">「お好みありますか！？」</div><p>オーダーカードのお題に沿って、<b>声で</b>3項目を伝えてください。</p></div>`;
+      h += '<p class="waiting">店員の復唱を待っています</p>';
+    } else if (mySubmitted()) {
+      h = `<div class="box"><h3>復唱しました</h3><div class="chips" style="display:flex;gap:4px;flex-wrap:wrap">${chipsHtml(V.answers1[myId])}</div></div>` +
+          '<p class="waiting">ほかの店員の復唱を待っています</p>';
+    } else {
+      h = '<div class="box">' +
+        (V.settings.mode === 'voice' ? `<p class="note" style="margin-bottom:10px">${custName} さんが声で注文します。よく聞いて、3項目を予想しましょう。</p>` : '') +
+        `<h3>復唱:お好みを予想しよう</h3>${pickerHtml('復唱する')}</div>`;
+    }
+  } else if (ph === 'serve2') {
+    h = recapHtml();
+    if (cust) {
+      h += '<p class="waiting">店員がラーメンを作っています</p>';
+    } else if (mySubmitted()) {
+      h += `<div class="box"><h3>提供しました</h3><div style="display:flex;gap:4px;flex-wrap:wrap">${chipsHtml(V.answers2[myId])}</div></div>` +
+           '<p class="waiting">ほかの店員を待っています</p>';
+    } else {
+      h += `<div class="box"><h3>提供:もう一度予想しよう</h3><p class="note" style="margin-bottom:10px">みんなの復唱とマーカーの個数がヒントです。</p>${pickerHtml('お待たせいたしました！')}</div>`;
+    }
+  } else if (ph === 'review') {
+    const r = V.review;
+    h = '<div class="box"><h3>レビュー</h3>' + r.results.map(x =>
+      `<div class="review-row"><span class="who"><b>${esc(pname(x.id))}</b>${x.id === myId ? ' <span class="you">(あなた)</span>' : ''}` +
+      `${x.m === 3 ? '<span class="bucchi">完全一致！</span>' : ''}</span>` +
+      `<span class="pts ${x.pts ? '' : 'zero'}">+★${x.pts}</span><div class="chips">${chipsHtml(x.final, V.secret)}` +
+      `${x.carried ? '<span class="mk-none">(復唱のまま)</span>' : ''}</div></div>`).join('') +
+      `<div class="review-cust"><span><span class="badge">客</span> <b>${custName}</b>${cust ? ' <span class="you">(あなた)</span>' : ''}</span>` +
+      `<span class="pts ${r.custPts ? '' : 'zero'}">+★${r.custPts}</span>` +
+      `<span class="sub">伝わった項目 ${r.hit.filter(Boolean).length}つ${r.perfect ? '+完全一致した店員がいたので★2' : ''}</span></div></div>`;
+    const last = V.roundNo >= V.totalRounds;
+    h += isHost
+      ? `<button class="btn red" id="btn-next">${last ? '最終結果へ' : '次の杯へ'}</button>`
+      : '<p class="waiting">ホストが次へ進めるのを待っています</p>';
+  }
+  el.innerHTML = h;
+  wireStage();
+}
+
+function wireStage() {
+  const form = $('form-order');
+  if (form) {
+    const inputs = [0, 1, 2].map(i => $('hint-' + i));
+    const update = () => { $('btn-order').disabled = inputs.some(x => !x.value.trim()); };
+    inputs.forEach(x => x.addEventListener('input', update));
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (inputs.some(x => !x.value.trim())) return;
+      $('btn-order').disabled = true;
+      send({ type: 'hints', hints: inputs.map(x => x.value.trim()) });
+    });
+  }
+  const btnNext = $('btn-next');
+  if (btnNext) btnNext.addEventListener('click', () => { if (isHost && gameState.phase === 'review') nextRound(); });
+}
+
+// 選択ボタンと回答は作り直しても効くように委譲で受ける
+$('stage-main').addEventListener('click', e => {
+  const lv = e.target.closest('.lv');
+  if (lv) {
+    const i = Number(lv.dataset.i), l = Number(lv.dataset.l);
+    pick[i] = l;
+    lv.parentElement.querySelectorAll('.lv').forEach(b => b.classList.toggle('on', b === lv));
+    const btn = $('btn-answer');
+    if (btn) btn.disabled = pick.includes(null);
+    return;
+  }
+  if (e.target.closest('#btn-answer')) {
+    if (pick.includes(null)) return;
+    const k = V.phase + '|' + V.roundNo;
+    if (sentKey === k) return;
+    sentKey = k;
+    $('btn-answer').disabled = true;
+    send({ type: 'answer', levels: pick.slice() });
+  }
+});
+
+function renderStageLive() {
+  const el = $('stage-live');
+  const flag = V.phase === 'serve1' ? 'answered1' : V.phase === 'serve2' ? 'answered2' : null;
+  if (!flag) { el.innerHTML = ''; return; }
+  const done = V[flag] || [];
+  const staff = V.players.filter(p => p.id !== V.customerId && !p.disconnected);
+  let h = '<div class="live">' + staff.map(p =>
+    `<span class="${done.includes(p.id) ? 'ok' : ''}">${esc(p.name)} ${done.includes(p.id) ? '✓' : '…'}</span>`).join('') + '</div>';
+  if (isHost && done.length < staff.length) {
+    h += '<button class="btn ghost small" id="btn-force" style="margin-top:12px">待たずに締め切る(未回答の人は' +
+         (V.phase === 'serve1' ? 'マーカーなし' : '復唱の答えで提供') + ')</button>';
+  }
+  el.innerHTML = h;
+  const f = $('btn-force');
+  if (f) f.addEventListener('click', () => {
+    if (isHost && (gameState.phase === 'serve1' || gameState.phase === 'serve2')) advancePhase();
+  });
+}
+
+/* ---- 最終結果 ---- */
+function renderFinal() {
+  showPanel('panel-final');
+  stageKey = '';
+  const ps = V.players.slice().sort((a, b) => b.score - a.score);
+  const top = ps.length ? ps[0].score : 0;
+  const winners = ps.filter(p => p.score === top);
+  $('winner').innerHTML = `優勝<br>${winners.map(p => esc(p.name)).join('・')} さん`;
+  let rank = 0, prev = null;
+  $('ranking').innerHTML = ps.map((p, i) => {
+    if (p.score !== prev) { rank = i + 1; prev = p.score; }
+    return `<div class="rank-row ${p.score === top ? 'win' : ''}"><span class="rk">${rank}</span>` +
+      `<span class="nm">${esc(p.name)}${p.id === myId ? ' <span class="you">(あなた)</span>' : ''}${p.disconnected ? ' <span class="you">(退店)</span>' : ''}</span>` +
+      `<span class="pts">★${p.score}</span></div>`;
+  }).join('');
+  $('btn-again').style.display = isHost ? 'block' : 'none';
+  $('final-wait-msg').style.display = isHost ? 'none' : 'block';
+}
+
+/* ============================================================
+   ボタン・初期化
+   ============================================================ */
+$('btn-create').addEventListener('click', initHost);
+$('btn-join').addEventListener('click', initGuest);
+$('input-room-code').addEventListener('keydown', e => { if (e.key === 'Enter') initGuest(); });
+$('btn-copy-code').addEventListener('click', () => copyText(roomCode, 'コードをコピーしました'));
+$('btn-copy-link').addEventListener('click', () => copyText(inviteUrl(), '招待リンクをコピーしました'));
+$('room-chip').addEventListener('click', () => copyText(inviteUrl(), '招待リンクをコピーしました'));
+$('btn-start').addEventListener('click', startGame);
+$('btn-again').addEventListener('click', () => { if (isHost) backToLobby(); });
+document.querySelectorAll('input[name="mode"], input[name="laps"]').forEach(r => r.addEventListener('change', () => {
+  if (!isHost || gameState.phase !== 'lobby') return;
+  const mode = document.querySelector('input[name="mode"]:checked').value;
+  const laps = Number(document.querySelector('input[name="laps"]:checked').value);
+  gameState.settings = { mode, laps };
+  syncAll();
+}));
+const help = $('help');
+$('btn-help').addEventListener('click', () => help.showModal());
+$('btn-help-2').addEventListener('click', () => help.showModal());
+$('btn-help-close').addEventListener('click', () => help.close());
+
+function inviteUrl() { return location.origin + location.pathname + '?room=' + roomCode; }
+
+// 招待リンク (?room=XXXX) からの入店
+(function initFromUrl() {
+  const code = new URLSearchParams(location.search).get('room');
+  if (code && /^[a-zA-Z0-9]{4}$/.test(code)) {
+    $('input-room-code').value = code.toUpperCase();
+    setStatus(`招待コード ${code.toUpperCase()} のお店に入店できます。名前を入れて「入店する」を押してください。`);
+    $('input-name').focus();
+  }
+})();
+
+// 誤って閉じないように
+window.addEventListener('beforeunload', e => {
+  if (myId && (gameState.phase !== 'lobby' || (isHost && gameState.players.length > 1))) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+</script>
+</body>
+</html>
