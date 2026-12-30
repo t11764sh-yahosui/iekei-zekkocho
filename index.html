@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>家系絶好調！</title>
+<title>固め！濃いめ！！多め！！！</title>
 <meta name="description" content="客のお好みを読み取って注文を当てる、ラーメン屋さんの読み合いパーティーゲーム。2〜7人・インストール不要。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 30 Q32 66 60 30Z' fill='%23c4161c'/%3E%3Cellipse cx='32' cy='30' rx='28' ry='8' fill='%23f1f1ee'/%3E%3Cellipse cx='32' cy='30' rx='24' ry='6' fill='%23d9a55a'/%3E%3Ccircle cx='24' cy='29' r='5' fill='%23b9805a'/%3E%3Crect x='40' y='8' width='8' height='22' fill='%2316211a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +12,7 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 /* ============================================================
-   家系絶好調！ — Design tokens
+   固め！濃いめ！！多め！！！ — Design tokens
    「深夜のラーメン屋」: 醤油豚骨の茶 × 暖簾の赤 × スープの生成り × 黄身の黄
    ============================================================ */
 :root {
@@ -58,6 +58,8 @@ button { cursor: pointer; }
 }
 .logo { font-family: var(--font-disp); font-size: 18px; letter-spacing: .04em; color: #fff; white-space: nowrap; }
 .topbar .spacer { flex: 1; }
+@media (max-width: 430px) { .topbar { gap: 8px; padding: 10px 12px; } .logo { font-size: 13px; letter-spacing: 0; } }
+@media (max-width: 350px) { .logo { font-size: 12px; } }
 #room-chip {
   display: none; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.35);
   color: #fff; border-radius: 999px; padding: 2px 10px; font-weight: 700; letter-spacing: .15em; font-size: 13px;
@@ -107,10 +109,11 @@ input:focus { outline: none; border-color: var(--yolk); }
 
 /* ---------- タイトル ---------- */
 .hero { text-align: center; padding: 6px 0 10px; }
-.noren { display: flex; justify-content: center; gap: 4px; margin: 4px auto 0; }
+.noren { display: flex; justify-content: center; gap: 6px; margin: 4px auto 0; }
 .noren span {
-  width: 48px; height: 70px; padding-top: 10px;
-  background: linear-gradient(180deg, var(--noren) 0 85%, var(--noren-dk));
+  width: 62px; height: 172px; padding-bottom: 10px;
+  writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; letter-spacing: .06em;
+  background: linear-gradient(180deg, var(--noren) 0 88%, var(--noren-dk));
   color: #fff; font-family: var(--font-disp); font-size: 28px; line-height: 1;
   border-radius: 0 0 4px 4px; box-shadow: 0 4px 10px rgba(0,0,0,.35);
   transform-origin: top center; animation: sway 4s ease-in-out infinite;
@@ -160,13 +163,20 @@ input:focus { outline: none; border-color: var(--yolk); }
 .seg input:disabled + span { cursor: default; }
 .seg input:disabled:not(:checked) + span { opacity: .45; }
 
+.setting select {
+  display: block; width: 100%; padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--line);
+  background: var(--bg); color: var(--text); font: inherit; font-size: 16px;
+}
+.setting select:disabled { opacity: 1; }
+[hidden] { display: none !important; }
+
 /* ---------- ゲーム ---------- */
 .round-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .round-no { font-family: var(--font-disp); font-size: 22px; }
 .round-no small { font-family: var(--font-body); font-size: 13px; color: var(--dim); margin-left: 4px; }
 .role { font-size: 14px; text-align: right; }
 .role b { color: var(--yolk); }
-.stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 12px; }
+.stepper { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 12px; }
 .stepper div { text-align: center; font-size: 12px; font-weight: 700; padding: 5px 0; border-radius: 6px; background: var(--bg-2); color: var(--dim); border: 1px solid var(--line); }
 .stepper div.done { color: var(--text); }
 .stepper div.now { background: var(--noren); color: #fff; border-color: var(--noren); }
@@ -267,6 +277,12 @@ input:focus { outline: none; border-color: var(--yolk); }
 .rank-row .nm { font-weight: 900; overflow-wrap: anywhere; }
 .winner { font-family: var(--font-disp); font-size: 26px; text-align: center; color: var(--yolk); margin: 4px 0 12px; line-height: 1.35; }
 
+/* 協力モードのランク */
+.coop-total { font-family: var(--font-disp); font-size: 44px; line-height: 1.2; text-align: center; color: var(--yolk); }
+.coop-total small { font-size: 16px; color: var(--dim); }
+.tier { display: flex; justify-content: space-between; gap: 10px; padding: 9px 10px; border-bottom: 1px dashed var(--line); color: var(--dim); font-size: 14px; }
+.tier.on { background: var(--yolk); color: var(--ink); border-radius: 8px; border-bottom-color: transparent; font-weight: 900; }
+
 /* ---------- 遊び方 ---------- */
 dialog#help {
   max-width: 520px; width: calc(100% - 32px); max-height: 85dvh; margin: auto;
@@ -280,6 +296,9 @@ dialog#help::backdrop { background: rgba(0,0,0,.6); }
 #help table { border-collapse: collapse; font-size: 13px; width: 100%; margin-top: 4px; }
 #help td { border-bottom: 1px solid #e6d8bd; padding: 4px; }
 #help .btn { margin-top: 16px; }
+.help-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+.help-tabs button { padding: 8px; border-radius: 8px; border: 1.5px solid #d8c7a8; background: transparent; font-weight: 700; font-size: 14px; }
+.help-tabs button[aria-pressed="true"] { background: var(--noren); border-color: var(--noren); color: #fff; }
 
 #toast-stack { position: fixed; left: 0; right: 0; bottom: 16px; display: grid; gap: 8px; justify-items: center; padding: 0 16px; z-index: 50; pointer-events: none; }
 .toast { background: var(--paper); color: var(--ink); font-weight: 700; padding: 10px 16px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.4); font-size: 14px; max-width: 100%; transition: opacity .3s, transform .3s; }
@@ -294,7 +313,7 @@ dialog#help::backdrop { background: rgba(0,0,0,.6); }
 <body>
 
 <header class="topbar">
-  <span class="logo">家系絶好調！</span>
+  <span class="logo">固め！濃いめ！！多め！！！</span>
   <span class="spacer"></span>
   <button id="room-chip" title="招待リンクをコピー"></button>
   <span id="conn-dot" title="接続状態"></span>
@@ -306,7 +325,7 @@ dialog#help::backdrop { background: rgba(0,0,0,.6); }
   <!-- タイトル -->
   <section id="panel-lobby" class="panel active">
     <div class="hero">
-      <div class="noren" aria-hidden="true"><span>家</span><span>系</span><span>絶</span><span>好</span><span>調</span><span>！</span></div>
+      <div class="noren" aria-hidden="true"><span>固め！</span><span>濃いめ！！</span><span>多め！！！</span></div>
       <svg class="bowl" viewBox="0 0 220 150" aria-hidden="true">
         <g class="steam"><path d="M70 40 q-8 -10 0 -20 q8 -10 0 -20"/><path d="M110 36 q-8 -10 0 -20 q8 -10 0 -20"/><path d="M92 44 q-8 -10 0 -20 q8 -10 0 -20"/></g>
         <rect x="132" y="22" width="26" height="62" rx="2" fill="#16211a" transform="rotate(12 145 53)"/>
@@ -357,17 +376,28 @@ dialog#help::backdrop { background: rgba(0,0,0,.6); }
       <h3>お店のルール</h3>
       <p class="note" id="settings-note"></p>
       <div class="setting">
+        <div class="setting-title">ルール</div>
+        <div class="seg">
+          <label><input type="radio" name="rule" value="new" checked><span>新ルール<small>2〜5人・2人なら協力</small></span></label>
+          <label><input type="radio" name="rule" value="classic"><span>旧ルール<small>2〜7人・絶好調マーカー</small></span></label>
+        </div>
+      </div>
+      <div class="setting">
         <div class="setting-title">注文の伝え方</div>
         <div class="seg">
           <label><input type="radio" name="mode" value="text" checked><span>文字で伝える<small>3項目を一言ずつ入力</small></span></label>
           <label><input type="radio" name="mode" value="voice"><span>声で伝える<small>通話や同じ部屋で</small></span></label>
         </div>
       </div>
-      <div class="setting">
+      <div class="setting" id="setting-first">
+        <label class="setting-title" for="select-first" style="display:block">最初の客(一番最近ラーメンを食べた人)</label>
+        <select id="select-first"></select>
+      </div>
+      <div class="setting" id="setting-laps">
         <div class="setting-title">ゲームの長さ</div>
         <div class="seg">
           <label><input type="radio" name="laps" value="1"><span>1周<small>全員が1回ずつ客</small></span></label>
-          <label><input type="radio" name="laps" value="2" checked><span>2周<small>説明書どおり</small></span></label>
+          <label><input type="radio" name="laps" value="2" checked><span>2周<small>全員が2回ずつ客</small></span></label>
         </div>
       </div>
     </div>
@@ -401,7 +431,42 @@ dialog#help::backdrop { background: rgba(0,0,0,.6); }
 </main>
 
 <dialog id="help">
-  <h2>家系絶好調！の遊び方</h2>
+  <h2>固め！濃いめ！！多め！！！の遊び方</h2>
+  <div class="help-tabs">
+    <button type="button" data-help="new" aria-pressed="true">新ルール</button>
+    <button type="button" data-help="classic" aria-pressed="false">旧ルール</button>
+  </div>
+  <div id="help-new">
+  <p>「客」は自分のお好みを伝え、「店員」はそれを読み取って注文を当て、VP(勝利点)を集めます。2〜5人用で、2人のときは協力ゲームになります。</p>
+  <h3>お好みの3項目(各5段階)</h3>
+  <table>
+    <tr><td><b>麺の固さ</b></td><td>超固め/固め/普通/柔らかめ/超柔らかめ</td></tr>
+    <tr><td><b>味の濃さ</b></td><td>超濃いめ/濃いめ/普通/薄め/超薄め</td></tr>
+    <tr><td><b>油の量</b></td><td>超多め/多め/普通/少なめ/超少なめ</td></tr>
+  </table>
+  <h3>1ラウンドの流れ</h3>
+  <ol>
+    <li><b>入店</b>:客だけがお好みカードを見ます(これが正解)。オーダーカード(伝え方のお題)は全員に見えます。</li>
+    <li><b>注文</b>:「お好みありますか！？」の掛け声で、客はお題に従って3項目を伝えます。「濃いめ」など段階の言葉をそのまま使うのはなしです。</li>
+    <li><b>復唱</b>:店員は3項目を予想し、「復唱致します！」で一斉に公開します。客から正解数に応じたマーカーが届きます。1項目→☆1を1個、2項目→☆1を2個、3項目→☆3を1個。ほかの店員に見えるのは<b>個数だけ</b>です。</li>
+    <li><b>提供</b>:みんなの復唱とマーカーの個数を参考に、もう一度予想して「お待たせいたしました！」。</li>
+    <li><b>レビュー</b>:提供の答えでVPを計算します。</li>
+  </ol>
+  <h3>VP(勝利点)</h3>
+  <ul>
+    <li><b>店員</b>:1項目正解で1VP、2項目で2VP、3項目すべてで5VP</li>
+    <li><b>客</b>:項目ごとに、正解した店員がいれば+1VP。3項目すべて正解した店員がいればさらに+2VP(最大5VP)</li>
+  </ul>
+  <h3>ゲームの終了(3人以上)</h3>
+  <p>一番最近ラーメンを食べた人が最初の客です。全員が2回ずつ客になったら終了。VPが一番多い人の勝ちです。</p>
+  <h3>2人で遊ぶとき(協力)</h3>
+  <ul>
+    <li>復唱のあと、客はオーダーカードをもう1枚引けます(引かなくてもかまいません)。引いたら、新しいお題で注文をやり直してから提供へ進みます。</li>
+    <li>3回ずつ客になったら終了。2人の合計VPでランクが決まります。</li>
+  </ul>
+  <table id="help-tiers"></table>
+  </div>
+  <div id="help-classic" hidden>
   <p>プレイヤーは「客」と「店員」に分かれます。客は自分のラーメンの好みを店員に伝え、店員はその好みを読み取って注文を当てます。店員同士の読み合いも勝負のポイントです。</p>
   <h3>お好みの3項目(各5段階)</h3>
   <table>
@@ -425,6 +490,7 @@ dialog#help::backdrop { background: rgba(0,0,0,.6); }
   </ul>
   <h3>ゲームの終了</h3>
   <p>全員が決まった回数(1周または2周)だけ客を担当したら終了。星が一番多い人が優勝です。</p>
+  </div>
   <button class="btn red" id="btn-help-close">閉じる</button>
 </dialog>
 
@@ -434,14 +500,30 @@ dialog#help::backdrop { background: rgba(0,0,0,.6); }
 /* ============================================================
    設定・データ
    ============================================================ */
-const ROOM_PREFIX = 'iekei-zekkocho-v1-';
-const MAX_PLAYERS = 7;
+const ROOM_PREFIX = 'iekei-zekkocho-v2-';   // 通信の中身を変えたら番号を上げ、古い版の画面とつながらないようにする
 const MIN_PLAYERS = 2;
 
-const ITEMS = [
-  { label: '麺の固さ', levels: ['バリカタ', 'かため', '普通', '柔らかめ', '超柔らかめ'] },
-  { label: '味の濃さ', levels: ['超濃いめ', '濃いめ', '普通', '薄め', '超薄め'] },
-  { label: '油の量',   levels: ['超多め', '多め', '普通', '少なめ', '超少なめ'] },
+const TASTE = { label: '味の濃さ', levels: ['超濃いめ', '濃いめ', '普通', '薄め', '超薄め'] };
+const OIL   = { label: '油の量',   levels: ['超多め', '多め', '普通', '少なめ', '超少なめ'] };
+// マーカー: small=一致した項目ごとに1個、big=3項目すべて一致で1個
+const RULES = {
+  new: {
+    maxPlayers: 5,
+    items: [{ label: '麺の固さ', levels: ['超固め', '固め', '普通', '柔らかめ', '超柔らかめ'] }, TASTE, OIL],
+    small: { mark: '☆1', name: '1項目ごとに1個' }, big: { mark: '☆3', name: '3項目一致' },
+    pts: n => `${n}VP`, recite: '復唱致します！', cardNo: false,
+  },
+  classic: {
+    maxPlayers: 7,
+    items: [{ label: '麺の固さ', levels: ['バリカタ', 'かため', '普通', '柔らかめ', '超柔らかめ'] }, TASTE, OIL],
+    small: { mark: '絶', name: '絶好調' }, big: { mark: 'ぶ', name: 'ぶっちぎり' },
+    pts: n => `★${n}`, recite: '復唱する', cardNo: true,
+  },
+};
+const COOP_LAPS = 3;
+const COOP_TIERS = [
+  [60, '全部のせ、大盛、ごはんサービス'], [50, 'ごはんサービス'], [35, 'ほうれん草トッピング'],
+  [20, '普通のラーメン'], [10, '在庫切れ'], [0, '閉業'],
 ];
 
 // オーダーカード.xlsx「お題一覧」より
@@ -452,8 +534,7 @@ const ORDER_CARDS = [
   '都道府県に例えて！', '国に例えて！', 'スポーツに例えて！', 'RPGの能力値で表して！', 'お金で表して！',
 ];
 
-const STEPS = ['注文', '復唱', '提供', 'レビュー'];
-const STEP_OF = { order: 0, serve1: 1, serve2: 2, review: 3 };
+const STEP_OF = { order: '注文', serve1: '復唱', extra: '追加注文', order2: '追加注文', serve2: '提供', review: 'レビュー' };
 
 /* ============================================================
    小物
@@ -505,11 +586,12 @@ let myName = '';
 let roomCode = '';
 
 function freshState() {
-  return { phase: 'lobby', settings: { mode: 'text', laps: 2 }, players: [], turnOrder: [],
+  return { phase: 'lobby', settings: { rule: 'new', mode: 'text', laps: 2, first: null }, players: [], turnOrder: [],
            roundNo: 0, totalRounds: 0, customerId: null, history: [] };
 }
 let gameState = freshState();   // ホスト: 正本 / ゲスト: ホストから届いた自分用の状態
 let V = gameState;              // 自分から見えている状態(ホストも秘匿済みのものを描画する)
+function rule() { return RULES[V.settings.rule]; }
 
 // 山札はホストの手元だけに置く(同期しない)
 let okonomiDeck = [];
@@ -555,8 +637,8 @@ function tryOpenRoom(attempt) {
 
   p.on('connection', conn => {
     conn.on('open', () => {
-      if (gameState.players.filter(x => !x.disconnected).length >= MAX_PLAYERS) {
-        conn.send({ type: 'error', msg: `満席です(最大${MAX_PLAYERS}人)` });
+      if (gameState.players.filter(x => !x.disconnected).length >= maxPlayers()) {
+        conn.send({ type: 'error', msg: `満席です(最大${maxPlayers()}人)` });
         setTimeout(() => conn.close(), 500);
         return;
       }
@@ -583,6 +665,7 @@ function activePlayers() { return gameState.players.filter(p => !p.disconnected)
 function playerById(id) { return gameState.players.find(p => p.id === id); }
 function isActive(id) { const p = playerById(id); return !!p && !p.disconnected; }
 function staffIds() { return activePlayers().filter(p => p.id !== gameState.customerId).map(p => p.id); }
+function maxPlayers() { return RULES[gameState.settings.rule].maxPlayers; }
 function canJoinNow() { return gameState.phase === 'lobby' || gameState.phase === 'final'; }
 function reindex() { gameState.players.forEach((x, i) => x.index = i); }
 
@@ -600,6 +683,7 @@ function handleFromGuest(conn, data) {
   }
   if (data.type === 'hints')  submitHints(conn.peer, data.hints);
   if (data.type === 'answer') submitAnswer(conn.peer, data.levels);
+  if (data.type === 'extra')  submitExtra(conn.peer, data.draw);
 }
 
 function handleGuestLeave(conn) {
@@ -635,7 +719,7 @@ function backToLobby(msg) {
   const g = gameState;
   g.phase = 'lobby';
   g.customerId = null;
-  ['secret', 'order', 'hints', 'answers1', 'answers2', 'markers', 'review'].forEach(k => delete g[k]);
+  ['secret', 'order', 'order2', 'hints', 'hints2', 'answers1', 'answers2', 'markers', 'review', 'coop', 'coopTotal'].forEach(k => delete g[k]);
   g.players = activePlayers();
   reindex();
   if (msg) notifyAll(msg);
@@ -656,18 +740,25 @@ function drawOrder() {
 }
 
 function startGame() {
-  if (!isHost || activePlayers().length < MIN_PLAYERS) return;
+  const n = activePlayers().length;
+  if (!isHost || n < MIN_PLAYERS || n > maxPlayers()) return;
   const g = gameState;
   g.players = activePlayers();
   reindex();
   g.players.forEach(p => p.score = 0);
-  g.turnOrder = g.players.map(p => p.id);
-  g.totalRounds = g.settings.laps * g.turnOrder.length;
+  const ids = g.players.map(p => p.id);
+  const start = g.settings.rule === 'new' ? Math.max(0, ids.indexOf(g.settings.first)) : 0;
+  g.turnOrder = [...ids.slice(start), ...ids.slice(0, start)];
+  g.coop = isCoop(g.settings, n);
+  g.totalRounds = lapsFor(g.settings, n) * n;
   g.roundNo = 0;
   g.history = [];
   okonomiDeck = []; orderDeck = [];
   nextRound();
 }
+
+function isCoop(settings, n) { return settings.rule === 'new' && n === 2; }
+function lapsFor(settings, n) { return settings.rule === 'classic' ? settings.laps : isCoop(settings, n) ? COOP_LAPS : 2; }
 
 function nextRound() {
   const g = gameState;
@@ -677,7 +768,9 @@ function nextRound() {
   g.customerId = g.turnOrder[(g.roundNo - 1) % g.turnOrder.length];
   g.secret = drawOkonomi();
   g.order = drawOrder();
+  g.order2 = null;
   g.hints = null;
+  g.hints2 = null;
   g.answers1 = {};
   g.answers2 = {};
   g.markers = {};
@@ -688,11 +781,20 @@ function nextRound() {
 
 function submitHints(pid, hints) {
   const g = gameState;
-  if (g.phase !== 'order' || pid !== g.customerId || !Array.isArray(hints)) return;
+  if (!['order', 'order2'].includes(g.phase) || pid !== g.customerId || !Array.isArray(hints)) return;
   const h = [0, 1, 2].map(i => String(hints[i] ?? '').trim().slice(0, 20));
   if (h.some(x => !x)) return;
-  g.hints = h;
-  g.phase = 'serve1';
+  if (g.phase === 'order') { g.hints = h; g.phase = 'serve1'; }
+  else { g.hints2 = h; g.phase = 'serve2'; }
+  syncAll();
+}
+
+// 協力モード: 復唱のあと、客がオーダーカードをもう1枚引くか決める
+function submitExtra(pid, draw) {
+  const g = gameState;
+  if (g.phase !== 'extra' || pid !== g.customerId) return;
+  if (draw) g.order2 = drawOrder();
+  g.phase = draw && g.settings.mode === 'text' ? 'order2' : 'serve2';
   syncAll();
 }
 
@@ -724,7 +826,7 @@ function advancePhase() {
       const m = matches(g.answers1[id], g.secret);
       g.markers[id] = m === 3 ? { z: 0, b: 1 } : { z: m, b: 0 };
     }
-    g.phase = 'serve2';
+    g.phase = g.coop ? 'extra' : 'serve2';
   } else if (g.phase === 'serve2') {
     computeReview();
     g.phase = 'review';
@@ -757,7 +859,8 @@ function finishGame() {
   const g = gameState;
   g.phase = 'final';
   g.customerId = null;
-  ['secret', 'order', 'hints', 'answers1', 'answers2', 'markers', 'review'].forEach(k => delete g[k]);
+  ['secret', 'order', 'order2', 'hints', 'hints2', 'answers1', 'answers2', 'markers', 'review'].forEach(k => delete g[k]);
+  if (g.coop) g.coopTotal = g.players.reduce((a, p) => a + p.score, 0);
   syncAll();
 }
 
@@ -843,6 +946,7 @@ function send(msg) {
   if (isHost) {
     if (msg.type === 'hints')  submitHints(myId, msg.hints);
     if (msg.type === 'answer') submitAnswer(myId, msg.levels);
+    if (msg.type === 'extra')  submitExtra(myId, msg.draw);
   } else if (hostConn && hostConn.open) {
     hostConn.send(msg);
   }
@@ -899,7 +1003,15 @@ function renderRoom() {
     `<span class="name">${esc(p.name)}${p.id === myId ? ' <span class="you">(あなた)</span>' : ''}</span>` +
     `<span class="tag ${p.index === 0 ? 'host' : ''}">${p.index === 0 ? 'ホスト' : ''}</span></div>`).join('');
   const n = V.players.length;
-  $('player-count').textContent = `${n} / ${MAX_PLAYERS}`;
+  $('player-count').textContent = `${n} / ${rule().maxPlayers}`;
+  const st = V.settings, isNew = st.rule === 'new';
+  document.querySelectorAll('input[name="rule"]').forEach(r => { r.checked = r.value === st.rule; r.disabled = !isHost; });
+  $('setting-first').hidden = !isNew;
+  $('setting-laps').hidden = isNew;
+  const sel = $('select-first');
+  sel.innerHTML = V.players.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  sel.value = V.players.some(p => p.id === st.first) ? st.first : V.players[0].id;
+  sel.disabled = !isHost;
   document.querySelectorAll('input[name="mode"]').forEach(r => { r.checked = r.value === V.settings.mode; r.disabled = !isHost; });
   document.querySelectorAll('input[name="laps"]').forEach(r => { r.checked = Number(r.value) === V.settings.laps; r.disabled = !isHost; });
   $('settings-note').textContent = isHost ? 'ホストが選べます' : 'ホストが決めます';
@@ -907,8 +1019,11 @@ function renderRoom() {
   $('guest-wait-msg').style.display = isHost ? 'none' : 'block';
   if (isHost) {
     const btn = $('btn-start');
-    btn.disabled = n < MIN_PLAYERS;
-    btn.textContent = n < MIN_PLAYERS ? 'あと1人で開店できます' : `開店する(${n}人・全${n * V.settings.laps}杯)`;
+    const max = rule().maxPlayers;
+    btn.disabled = n < MIN_PLAYERS || n > max;
+    btn.textContent = n < MIN_PLAYERS ? 'あと1人で開店できます'
+      : n > max ? `新ルールは${max}人までです`
+      : `開店する(${n}人${isCoop(st, n) ? 'で協力' : ''}・全${n * lapsFor(st, n)}杯)`;
   }
 }
 
@@ -927,8 +1042,9 @@ function renderGame() {
 
   $('round-no').innerHTML = `${V.roundNo}杯目<small>/ 全${V.totalRounds}杯</small>`;
   $('round-role').innerHTML = cust ? 'あなたが<b>客</b>です' : `客は <b>${esc(pname(V.customerId))}</b> さん<br>あなたは<b>店員</b>`;
-  const now = STEP_OF[V.phase];
-  $('stepper').innerHTML = STEPS.map((s, i) => {
+  const steps = V.coop ? ['注文', '復唱', '追加注文', '提供', 'レビュー'] : ['注文', '復唱', '提供', 'レビュー'];
+  const now = steps.indexOf(STEP_OF[V.phase]);
+  $('stepper').innerHTML = steps.map((s, i) => {
     const skip = i === 0 && V.settings.mode === 'voice';
     return `<div class="${skip ? 'skip' : i === now ? 'now' : i < now ? 'done' : ''}">${s}</div>`;
   }).join('');
@@ -949,17 +1065,20 @@ function mySubmitted() {
 function renderScorebar() {
   $('scorebar').innerHTML = V.players.map(p =>
     `<span class="score-chip ${p.id === V.customerId ? 'cust' : ''} ${p.id === myId ? 'me' : ''} ${p.disconnected ? 'gone' : ''}">` +
-    `${p.id === V.customerId ? '<span class="badge">客</span>' : ''}<span class="nm">${esc(p.name)}</span><span class="st">★${p.score}</span></span>`).join('');
+    `${p.id === V.customerId ? '<span class="badge">客</span>' : ''}<span class="nm">${esc(p.name)}</span><span class="st">${rule().pts(p.score)}</span></span>`).join('') +
+    (V.coop ? `<span class="score-chip"><span class="nm">2人の合計</span><span class="st">${rule().pts(V.players.reduce((a, p) => a + p.score, 0))}</span></span>` : '');
 }
 
 function slipHtml(levels, title) {
-  return `<div class="slip"><div class="slip-title"><span>${esc(title)}</span><span>No.${okonomiNo(levels)}</span></div>` +
-    ITEMS.map((it, i) => `<div class="slip-row"><span class="k">${it.label}</span><span class="v">${it.levels[levels[i]]}</span></div>`).join('') + '</div>';
+  return `<div class="slip"><div class="slip-title"><span>${esc(title)}</span>${rule().cardNo ? `<span>No.${okonomiNo(levels)}</span>` : ''}</div>` +
+    rule().items.map((it, i) => `<div class="slip-row"><span class="k">${it.label}</span><span class="v">${it.levels[levels[i]]}</span></div>`).join('') + '</div>';
 }
 
 function renderTickets() {
   let h = '';
-  if (V.order) h += `<div class="ticket"><div class="ticket-label">オーダーカード No.${V.order.no}</div><div class="ticket-text">${esc(V.order.text)}</div></div>`;
+  for (const [card, label] of [[V.order, 'オーダーカード'], [V.order2, '追加のオーダーカード']]) {
+    if (card) h += `<div class="ticket"><div class="ticket-label">${label}${rule().cardNo ? ` No.${card.no}` : ''}</div><div class="ticket-text">${esc(card.text)}</div></div>`;
+  }
   if (V.secret) {
     const title = V.phase === 'review' ? '正解のお好み' : 'あなたのお好み(ほかの人には見えません)';
     h += `<div id="secret-slip">${slipHtml(V.secret, title)}</div>`;
@@ -971,7 +1090,7 @@ function chipsHtml(levels, secret) {
   if (!levels) return '<span class="mk-none">未回答</span>';
   return levels.map((l, i) => {
     const cls = secret ? (l === secret[i] ? 'hit' : 'miss') : '';
-    return `<span class="lvchip ${cls}">${ITEMS[i].levels[l]}</span>`;
+    return `<span class="lvchip ${cls}">${rule().items[i].levels[l]}</span>`;
   }).join('');
 }
 
@@ -979,19 +1098,31 @@ function markersHtml(id) {
   const m = V.markers && V.markers[id];
   if (!m || !m.count) return '<span class="mk-none">マーカーなし</span>';
   if (m.z == null) return '<span class="mks">' + '<span class="mk q">?</span>'.repeat(m.count) + '</span>';
-  return '<span class="mks">' + '<span class="mk z">絶</span>'.repeat(m.z) + '<span class="mk b">ぶ</span>'.repeat(m.b) + '</span>';
+  return '<span class="mks">' + `<span class="mk z">${rule().small.mark}</span>`.repeat(m.z) + `<span class="mk b">${rule().big.mark}</span>`.repeat(m.b) + '</span>';
 }
 
+function hintText(i) {
+  return `「${esc(V.hints[i])}」` + (V.hints2 ? ` → 「${esc(V.hints2[i])}」` : '');
+}
 function hintsHtml() {
   if (!V.hints) return '';
-  return '<div class="hints">' + ITEMS.map((it, i) =>
-    `<div class="hint-line"><span class="k">${it.label}</span><span class="v">「${esc(V.hints[i])}」</span></div>`).join('') + '</div>';
+  return '<div class="hints">' + rule().items.map((it, i) =>
+    `<div class="hint-line"><span class="k">${it.label}</span><span class="v">${hintText(i)}</span></div>`).join('') + '</div>';
+}
+
+function orderFormHtml(title, card) {
+  const [noodle, taste] = rule().items;
+  return `<div class="box"><h3>${title}</h3>
+    <p class="note">オーダーカードのお題「${esc(card.text)}」に沿って、3項目をそれぞれ一言で伝えます。段階の言葉(${noodle.levels[1]}・${taste.levels[1]} など)をそのまま書くのはなしです。</p>
+    <form id="form-order" style="margin-top:12px">` +
+    rule().items.map((it, i) => `<label class="hint-field"><span>${it.label}</span><input id="hint-${i}" maxlength="20" autocomplete="off" placeholder="一言で"></label>`).join('') +
+    `<button class="btn red" id="btn-order" type="submit" disabled>この注文で伝える</button></form></div>`;
 }
 
 function pickerHtml(btnLabel) {
-  return '<div id="picker">' + ITEMS.map((it, i) =>
+  return '<div id="picker">' + rule().items.map((it, i) =>
     `<div class="pick-row"><div class="pick-head"><span class="pick-label">${it.label}</span>` +
-    (V.hints ? `<span class="pick-hint">客「${esc(V.hints[i])}」</span>` : '') + '</div>' +
+    (V.hints ? `<span class="pick-hint">客${hintText(i)}</span>` : '') + '</div>' +
     '<div class="lv-grid">' + it.levels.map((lv, l) =>
       `<button type="button" class="lv ${pick[i] === l ? 'on' : ''}" data-i="${i}" data-l="${l}">${lv}</button>`).join('') +
     '</div></div>').join('') +
@@ -1000,10 +1131,11 @@ function pickerHtml(btnLabel) {
 
 function recapHtml() {
   const ids = V.players.filter(p => p.id !== V.customerId && (V.answers1[p.id] || !p.disconnected)).map(p => p.id);
-  return '<div class="box"><h3>みんなの復唱とマーカー</h3>' + ids.map(id =>
+  return `<div class="box"><h3>${V.coop ? '復唱とマーカー' : 'みんなの復唱とマーカー'}</h3>` + ids.map(id =>
     `<div class="recap-row"><span class="who">${esc(pname(id))}${id === myId ? ' <span class="you">(あなた)</span>' : ''}</span>${markersHtml(id)}` +
     `<div class="chips">${chipsHtml(V.answers1[id], V.secret)}</div></div>`).join('') +
-    '<div class="legend"><span><span class="mk z">絶</span>絶好調</span><span><span class="mk b">ぶ</span>ぶっちぎり</span><span><span class="mk q">?</span>種類は本人だけが見える</span></div></div>';
+    `<div class="legend"><span><span class="mk z">${rule().small.mark}</span>${rule().small.name}</span><span><span class="mk b">${rule().big.mark}</span>${rule().big.name}</span>` +
+    (V.coop ? '' : '<span><span class="mk q">?</span>種類は本人だけが見える</span>') + '</div></div>';
 }
 
 function renderStageMain() {
@@ -1015,11 +1147,7 @@ function renderStageMain() {
 
   if (ph === 'order') {
     if (cust) {
-      h = `<div class="box"><h3>注文を考えましょう</h3>
-        <p class="note">オーダーカードのお題「${esc(V.order.text)}」に沿って、3項目をそれぞれ一言で伝えます。段階の言葉(バリカタ・濃いめ など)をそのまま書くのはなしです。</p>
-        <form id="form-order" style="margin-top:12px">` +
-        ITEMS.map((it, i) => `<label class="hint-field"><span>${it.label}</span><input id="hint-${i}" maxlength="20" autocomplete="off" placeholder="一言で"></label>`).join('') +
-        `<button class="btn red" id="btn-order" type="submit" disabled>この注文で伝える</button></form></div>`;
+      h = orderFormHtml('注文を考えましょう', V.order);
     } else {
       h = `<div class="box center"><div class="shout">「お好みありますか！？」</div><p class="waiting">${custName} さんが注文を考えています</p></div>`;
     }
@@ -1035,28 +1163,41 @@ function renderStageMain() {
     } else {
       h = '<div class="box">' +
         (V.settings.mode === 'voice' ? `<p class="note" style="margin-bottom:10px">${custName} さんが声で注文します。よく聞いて、3項目を予想しましょう。</p>` : '') +
-        `<h3>復唱:お好みを予想しよう</h3>${pickerHtml('復唱する')}</div>`;
+        `<h3>復唱:お好みを予想しよう</h3>${pickerHtml(rule().recite)}</div>`;
     }
+  } else if (ph === 'extra') {
+    h = recapHtml() + (cust
+      ? `<div class="box"><h3>オーダーカードをもう1枚引く？</h3>
+        <p class="note" style="margin-bottom:12px">引いたら、新しいお題で3項目とも注文し直します。引かずに提供へ進んでもかまいません。</p>
+        <button class="btn yolk" data-extra="1">もう1枚引く</button><button class="btn ghost" data-extra="0">引かずに提供へ</button></div>`
+      : `<p class="waiting">${custName} さんが、もう1枚引くか考えています</p>`);
+  } else if (ph === 'order2') {
+    h = recapHtml() + (cust
+      ? orderFormHtml('もう一度注文しましょう', V.order2)
+      : `<p class="waiting">${custName} さんが追加の注文を考えています</p>`);
   } else if (ph === 'serve2') {
     h = recapHtml();
+    if (V.order2 && V.settings.mode === 'voice') {
+      h += `<div class="box center"><div class="shout">「お好みありますか！？」</div><p>${cust ? '追加のオーダーカードのお題に沿って、<b>声で</b>3項目を伝え直してください。' : `${custName} さんが、追加のお題でもう一度注文します。`}</p></div>`;
+    }
     if (cust) {
       h += '<p class="waiting">店員がラーメンを作っています</p>';
     } else if (mySubmitted()) {
       h += `<div class="box"><h3>提供しました</h3><div style="display:flex;gap:4px;flex-wrap:wrap">${chipsHtml(V.answers2[myId])}</div></div>` +
            '<p class="waiting">ほかの店員を待っています</p>';
     } else {
-      h += `<div class="box"><h3>提供:もう一度予想しよう</h3><p class="note" style="margin-bottom:10px">みんなの復唱とマーカーの個数がヒントです。</p>${pickerHtml('お待たせいたしました！')}</div>`;
+      h += `<div class="box"><h3>提供:もう一度予想しよう</h3><p class="note" style="margin-bottom:10px">${V.coop ? '自分の復唱とマーカーがヒントです。' : 'みんなの復唱とマーカーの個数がヒントです。'}</p>${pickerHtml('お待たせいたしました！')}</div>`;
     }
   } else if (ph === 'review') {
     const r = V.review;
     h = '<div class="box"><h3>レビュー</h3>' + r.results.map(x =>
       `<div class="review-row"><span class="who"><b>${esc(pname(x.id))}</b>${x.id === myId ? ' <span class="you">(あなた)</span>' : ''}` +
       `${x.m === 3 ? '<span class="bucchi">完全一致！</span>' : ''}</span>` +
-      `<span class="pts ${x.pts ? '' : 'zero'}">+★${x.pts}</span><div class="chips">${chipsHtml(x.final, V.secret)}` +
+      `<span class="pts ${x.pts ? '' : 'zero'}">+${rule().pts(x.pts)}</span><div class="chips">${chipsHtml(x.final, V.secret)}` +
       `${x.carried ? '<span class="mk-none">(復唱のまま)</span>' : ''}</div></div>`).join('') +
       `<div class="review-cust"><span><span class="badge">客</span> <b>${custName}</b>${cust ? ' <span class="you">(あなた)</span>' : ''}</span>` +
-      `<span class="pts ${r.custPts ? '' : 'zero'}">+★${r.custPts}</span>` +
-      `<span class="sub">伝わった項目 ${r.hit.filter(Boolean).length}つ${r.perfect ? '+完全一致した店員がいたので★2' : ''}</span></div></div>`;
+      `<span class="pts ${r.custPts ? '' : 'zero'}">+${rule().pts(r.custPts)}</span>` +
+      `<span class="sub">伝わった項目 ${r.hit.filter(Boolean).length}つ${r.perfect ? `+完全一致した店員がいたので${rule().pts(2)}` : ''}</span></div></div>`;
     const last = V.roundNo >= V.totalRounds;
     h += isHost
       ? `<button class="btn red" id="btn-next">${last ? '最終結果へ' : '次の杯へ'}</button>`
@@ -1079,6 +1220,10 @@ function wireStage() {
       send({ type: 'hints', hints: inputs.map(x => x.value.trim()) });
     });
   }
+  document.querySelectorAll('[data-extra]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-extra]').forEach(x => x.disabled = true);
+    send({ type: 'extra', draw: b.dataset.extra === '1' });
+  }));
   const btnNext = $('btn-next');
   if (btnNext) btnNext.addEventListener('click', () => { if (isHost && gameState.phase === 'review') nextRound(); });
 }
@@ -1127,6 +1272,14 @@ function renderStageLive() {
 function renderFinal() {
   showPanel('panel-final');
   stageKey = '';
+  $('btn-again').style.display = isHost ? 'block' : 'none';
+  $('final-wait-msg').style.display = isHost ? 'none' : 'block';
+  if (V.coop) {
+    const tier = COOP_TIERS.find(([min]) => V.coopTotal >= min);
+    $('winner').innerHTML = `<div class="coop-total">${V.coopTotal}<small> / 60VP</small></div>ランク<br>${tier[1]}`;
+    $('ranking').innerHTML = COOP_TIERS.map(t => `<div class="tier ${t === tier ? 'on' : ''}"><span>${tierRange(t)}</span><span>${t[1]}</span></div>`).join('');
+    return;
+  }
   const ps = V.players.slice().sort((a, b) => b.score - a.score);
   const top = ps.length ? ps[0].score : 0;
   const winners = ps.filter(p => p.score === top);
@@ -1136,10 +1289,12 @@ function renderFinal() {
     if (p.score !== prev) { rank = i + 1; prev = p.score; }
     return `<div class="rank-row ${p.score === top ? 'win' : ''}"><span class="rk">${rank}</span>` +
       `<span class="nm">${esc(p.name)}${p.id === myId ? ' <span class="you">(あなた)</span>' : ''}${p.disconnected ? ' <span class="you">(退店)</span>' : ''}</span>` +
-      `<span class="pts">★${p.score}</span></div>`;
+      `<span class="pts">${rule().pts(p.score)}</span></div>`;
   }).join('');
-  $('btn-again').style.display = isHost ? 'block' : 'none';
-  $('final-wait-msg').style.display = isHost ? 'none' : 'block';
+}
+function tierRange([min]) {
+  const above = COOP_TIERS.map(t => t[0]).filter(x => x > min).pop();
+  return above ? `${min}〜${above - 1}VP` : `${min}VP`;
 }
 
 /* ============================================================
@@ -1153,16 +1308,25 @@ $('btn-copy-link').addEventListener('click', () => copyText(inviteUrl(), '招待
 $('room-chip').addEventListener('click', () => copyText(inviteUrl(), '招待リンクをコピーしました'));
 $('btn-start').addEventListener('click', startGame);
 $('btn-again').addEventListener('click', () => { if (isHost) backToLobby(); });
-document.querySelectorAll('input[name="mode"], input[name="laps"]').forEach(r => r.addEventListener('change', () => {
+document.querySelectorAll('input[name="rule"], input[name="mode"], input[name="laps"], #select-first').forEach(r => r.addEventListener('change', () => {
   if (!isHost || gameState.phase !== 'lobby') return;
   const mode = document.querySelector('input[name="mode"]:checked').value;
   const laps = Number(document.querySelector('input[name="laps"]:checked').value);
-  gameState.settings = { mode, laps };
+  const ruleName = document.querySelector('input[name="rule"]:checked').value;
+  gameState.settings = { rule: ruleName, mode, laps, first: $('select-first').value };
   syncAll();
 }));
 const help = $('help');
-$('btn-help').addEventListener('click', () => help.showModal());
-$('btn-help-2').addEventListener('click', () => help.showModal());
+function showHelpTab(name) {
+  document.querySelectorAll('[data-help]').forEach(b => b.setAttribute('aria-pressed', b.dataset.help === name));
+  $('help-new').hidden = name !== 'new';
+  $('help-classic').hidden = name !== 'classic';
+}
+function openHelp() { showHelpTab(V.settings.rule); help.showModal(); }
+document.querySelectorAll('[data-help]').forEach(b => b.addEventListener('click', () => showHelpTab(b.dataset.help)));
+$('help-tiers').innerHTML = COOP_TIERS.map(t => `<tr><td>${tierRange(t)}</td><td>${t[1]}</td></tr>`).join('');
+$('btn-help').addEventListener('click', openHelp);
+$('btn-help-2').addEventListener('click', openHelp);
 $('btn-help-close').addEventListener('click', () => help.close());
 
 function inviteUrl() { return location.origin + location.pathname + '?room=' + roomCode; }

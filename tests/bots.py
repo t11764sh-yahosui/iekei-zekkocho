@@ -30,7 +30,10 @@ def act(bot, done):
     if key in done:
         return
     cust = bot.is_customer()
-    if phase == 'order' and cust:
+    if phase == 'extra' and cust:
+        time.sleep(random.uniform(1, 3))
+        bot.extra(random.random() < 0.5)
+    elif phase in ('order', 'order2') and cust:
         time.sleep(random.uniform(2, 5))
         bot.order(random.sample(WORDS, 3))
     elif phase in ('serve1', 'serve2') and not cust:

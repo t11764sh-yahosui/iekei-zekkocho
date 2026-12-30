@@ -47,10 +47,12 @@ class Player:
         self.wait_panel('panel-room')
         return self.view('roomCode')
 
-    def settings(self, mode, laps):
-        """ホストだけ: 注文の伝え方('text' / 'voice')とゲームの長さ(1 / 2)を選ぶ"""
+    def settings(self, rule, mode, laps=None):
+        """ホストだけ: ルール('new' / 'classic')、注文の伝え方('text' / 'voice')、旧ルールの長さ(1 / 2)を選ぶ"""
+        self.page.click(f'input[name="rule"][value="{rule}"] + span')
         self.page.click(f'input[name="mode"][value="{mode}"] + span')
-        self.page.click(f'input[name="laps"][value="{laps}"] + span')
+        if laps:
+            self.page.click(f'input[name="laps"][value="{laps}"] + span')
 
     def join(self, base_url, code):
         self.page.goto(f'{base_url}?room={code}')
@@ -69,6 +71,10 @@ class Player:
         for i, h in enumerate(hints):
             self.page.fill(f'#hint-{i}', h)
         self.page.click('#btn-order')
+
+    def extra(self, draw):
+        """2人協力の客: オーダーカードをもう1枚引くか決める"""
+        self.page.click(f'[data-extra="{1 if draw else 0}"]')
 
     # ---------- 店員 ----------
     def answer(self, levels):
